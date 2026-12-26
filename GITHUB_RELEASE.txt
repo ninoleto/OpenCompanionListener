@@ -1,10 +1,10 @@
 # Open Companion Listener v0.1.5
 
-Control a Windows 10 or 11 x64 PC from Bitfocus Companion. Type text, send shortcuts, move or click the mouse, scroll and open applications from your buttons. Free and open source under the MIT license.
+Control a Windows 10 or 11 x64 PC from Bitfocus Companion using a Stream Deck, Loupedeck or any other Companion-compatible control surface. Type text, send shortcuts, move or click the mouse, scroll and open applications from your buttons. Free and open source under the MIT license.
 
 ## Downloads
 
-Most users need these two files.
+Most users need these two files. Extract the Windows ZIP and import the TGZ directly into Companion. No separate Node.js installation, npm or developer configuration is required. You only need a script interpreter if you run a script that requires one.
 
 - [Windows application (ZIP)](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/OpenCompanionListener-v0.1.5-Windows-x64.zip)
 - [Companion module (TGZ)](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/community-openlistener-0.1.5.tgz)
@@ -14,9 +14,9 @@ Most users need these two files.
 ## What's new
 
 - **Send Text** types multiple lines, Unicode and Companion variables without changing your clipboard. You can add a final Enter.
-- **Physical key position** sends US keyboard positions. Standard remains the default. The shortcut builder and manual entry include guidance.
-- **Automations** run trusted local scripts at startup, first connection or reconnection. Each trigger has its own delay. The dashboard adds touch controls, unsaved-change warnings, Discard and Run now.
-- **Held-input cleanup** releases tracked keys and mouse buttons on disconnect, restart or normal exit. Release all held inputs is available in Companion and the Windows dashboard.
+- **Physical key position** simulates physical key positions on a US keyboard. The result depends on the application and the active keyboard layout. Standard remains the default. The shortcut builder and manual entry include guidance.
+- **Automations** run trusted local scripts at startup, first connection or reconnection. For example, an AutoHotkey script can refresh Companion variables after reconnection. Each trigger has its own delay. The dashboard adds touch controls, unsaved-change warnings, Discard and Run now.
+- **Automatic key and mouse release** releases tracked keys and mouse buttons on disconnect, restart or normal exit. Release all held inputs is available in Companion and the Windows dashboard.
 
 ## Install or upgrade
 

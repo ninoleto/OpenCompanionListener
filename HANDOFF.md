@@ -1,5 +1,14 @@
 # Development handoff — Open Companion Listener
 
+## 2026-12-26 — v0.1.5 published
+
+- With owner authorization, fast-forwarded `main` to `feature/v0.1.5` at `21e68e2038b0df646077d6655077019183b4c4b3` and pushed the annotated `v0.1.5` tag at that commit. GitHub published [v0.1.5](https://github.com/ninoleto/OpenCompanionListener/releases/tag/v0.1.5) as the latest stable release at 21:30:38 UTC.
+- GitHub Actions passed for [main](https://github.com/ninoleto/OpenCompanionListener/actions/runs/52011285651) and [the tag](https://github.com/ninoleto/OpenCompanionListener/actions/runs/52011285476). Anonymous downloads of all five assets matched the approved originals byte for byte. The public checksums passed, including the Windows ZIP containing the verified EXE and the directly importable TGZ. The exact EXE and TGZ hashes are recorded below.
+- Verified the latest release redirect, rendered release notes, all nine links and the rendered README with its five downloads. The v0.1.4 release, five assets, annotated tag and history matched the pre-publication record.
+- This follow-up on `main` records publication in `HANDOFF.md` and mirrors the five approved public wording changes in `GITHUB_RELEASE.txt`. The tagged source and archives retain the original text. No artifacts were rebuilt or replaced. No new desktop tests were run. Production and external scripts were untouched.
+- Existing limitations still apply. Use a trusted network because HMAC does not encrypt traffic. For rollback, restore the matching v0.1.4 listener, module and pre-upgrade backups.
+- **Next safe action** is to monitor [GitHub Issues](https://github.com/ninoleto/OpenCompanionListener/issues) for installation or upgrade reports.
+
 ## 2026-12-26 — v0.1.5 local release snapshot
 
 - Branch `feature/v0.1.5`, following preparation commit `4d18560`. This evidence update to HANDOFF.md and docs/VALIDATION-v0.1.5.md is the intended tag source. Its exact ID is recorded in `dist/release-v0.1.5/BUILD-INFO.json` as `sourceCommit`. Preserve this commit and the tested binary inputs. The five release files and repeat-build procedure are listed in docs/RELEASING.md.

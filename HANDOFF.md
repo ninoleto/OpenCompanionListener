@@ -1,5 +1,13 @@
 # Development handoff — Open Companion Listener
 
+## 2026-12-26 — local v0.1.5 packages verified
+
+- Branch `feature/v0.1.5`, source `82ecda56aa6d57ac907db674d83a05f9fe20dd76`. This follow-up only records evidence in HANDOFF.md. See the snapshot below for changes, risks, validation and rollback.
+- Two offline clean builds passed with identical SHA256SUMS in `dist/test-v0.1.5/` and `dist/repro-v0.1.5/`. Both candidate ZIPs passed CRC and source manifest checks. All four recorded checksums matched. The test directory also holds the verified GUI x64 EXE extracted from the Windows ZIP, SHA-256 `9b45c2f9ff9cd8059534be907728a6e44e2489511f5c827de0a8bacea991a22a`. Embedded dashboard, PNG and API version passed.
+- `community-openlistener-0.1.5.tgz` SHA-256 `fa615080b4c10e5709236c9582e2ea264352d206e4d256de7dbe354591c7851c`. Validator passed for all six files including bundled JS and help. New and legacy identifiers present. The builder warned about the upstream base package omitting a license file. The separate base license is included and verified. Sandbox restrictions on Node worker creation required a local rerun. No live installation, publication, push or tag.
+- Manual verification remains pending for the OS and Companion behaviors below. No known failing automated checks. **Single next safe action** is to run the v0.1.5 checklist in SMOKE_TEST.md using the matching candidate pair in an isolated Windows VM and Companion profile.
+
+
 ## 2026-12-26 — v0.1.5 development snapshot
 
 - Local `feature/v0.1.5` from fetched `origin/main` at `9b90d2c`. Local main was five commits behind. The clean source commit containing this entry is the candidate input. Preserve the published v0.1.4 tag and files.

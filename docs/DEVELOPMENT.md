@@ -6,6 +6,8 @@ For ordinary installation, use the [README](../README.md). This guide is for bui
 
 Release pins are in `tools/release-toolchain.json`: Go 1.27.4, Node 22.23.4, Companion base 1.13.6 and official `@companion-module/tools` 2.9.1. That tooling supports API 1; tools 3.x requires API 2. Python 3.11+ is needed for archive tooling. Windows race checks require CGO and a compatible x64 MinGW compiler; the shipped EXE uses CGO=0.
 
+The pinned Go version runs the virtual-time session and automation tests. To include the temporary local PowerShell script test on a Windows machine that permits it, set `$env:OCL_TEST_POWERSHELL = '1'` for that test process. Leave execution policies intact. Use an isolated checkout because the build commands write local output files.
+
 ## Tests and builds
 
 PowerShell, from the repository root:
@@ -60,6 +62,14 @@ python3 ../../tools/validate_module_package.py community-openlistener-0.1.5.tgz
 ```
 
 The official builder produces `pkg/` and `community-openlistener-0.1.5.tgz`. The package validator checks the compressed artifact: entrypoint, manifest, bundled dependencies, help, licenses and allowed contents. A build exit code alone is insufficient. Import the actual file into a clean Companion installation using its graphical interface before distribution. See the [official packaging guide](https://companion.free/for-developers/module-development/module-lifecycle/module-packaging/).
+
+## Package and dashboard regressions
+
+From the repository root, run `py -3.13 tools/test_module_package.py` (or `python3 tools/test_module_package.py`). Check both explicit directory headers before the manifest. The Companion 5.1.3 importer derives the root prefix from an actual directory entry. A file-only archive can look complete to a generic extractor and still fail import.
+
+For the optional browser test, use an isolated installation of `playwright-core` resolvable by Node, set `OCL_BROWSER` to a Chrome or Edge executable and run `node tools/test_dashboard.cjs`. The test intercepts network requests and uses synthetic settings. The test tools do not ship as runtime dependencies.
+
+See [Releasing](RELEASING.md) to create complete ZIPs and normalized TGZs from committed source. Preserve existing approved packages. The packaged manifest selects the bundled `../main.js` entrypoint and records API 1.13.6. The development manifest selects `../src/main.cjs` and declares API 1.13.0.
 
 ## Source development in Companion
 

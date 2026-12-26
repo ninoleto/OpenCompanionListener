@@ -2,8 +2,8 @@
 """Build reproducible archives from HEAD, never from surrounding snapshots.
 
 Requires Python 3.11+ and the Go compiler in release-toolchain.json on PATH.
-Node and npm are needed only when rebuilding the module. A verified TGZ can be
-reused with --module-package and --module-sha256. End users import the bundled TGZ.
+Node and npm are needed only when rebuilding the module. Use --approved-builds
+for an existing pair, or --module-package and --module-sha256 for module reuse.
 """
 import argparse
 import hashlib
@@ -33,6 +33,30 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def approved_builds(windows_dir, module_dir, files, version, config, flags):
+    """Keep the tested pair and distinguish both builds from the documentation commit."""
+    records, builds = {}, {}
+    for label, directory, prefix in [('listener', windows_dir, 'listener/'), ('module', module_dir, MODULE)]:
+        raw = (directory / 'BUILD-INFO.json').read_bytes()
+        info = json.loads(raw)
+        expected = {p: h for p, h in info['sourceFilesSHA256'].items() if p.startswith(prefix)}
+        actual = {p: digest(data) for p, data in files.items() if p.startswith(prefix)}
+        if not actual or expected != actual or info['version'] != version or info['toolchain'] != config:
+            raise ValueError(f'{label} sources, version or toolchain differ from approved build')
+        records[label] = {'sourceCommit': info['sourceCommit'], 'buildInfoSHA256': digest(raw)}
+        builds[label] = info
+    windows, module = builds['listener'], builds['module']
+    exe = (windows_dir / 'OpenCompanionListener.exe').read_bytes()
+    tgz = (windows_dir / f'community-openlistener-{version}.tgz').read_bytes()
+    if (digest(exe) != windows['exeSHA256'] or windows['goFlags'] != flags
+            or windows['target'] != 'windows/amd64' or windows['goamd64'] != 'v1' or windows['cgo']):
+        raise ValueError('Windows executable or build settings differ from approved build')
+    if (digest(tgz) != windows['modulePackageSHA256'] or digest(tgz) != module['modulePackageSHA256']
+            or module['modulePackageOrigin'] != 'built from source'):
+        raise ValueError('TGZ does not match the approved pair and original module build')
+    return exe, tgz, records
+
+
 def archive(path, files):
     # STORE avoids zlib-version differences. Fixed metadata/order makes ZIPs
     # identical across build directories and host time zones.
@@ -47,12 +71,16 @@ def archive(path, files):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, help='New directory under dist/ (must not exist)')
-    parser.add_argument('--release', action='store_true', help='Use final release names/metadata for an owner-authorized publication; does not upload')
+    parser.add_argument('--release', action='store_true', help='Use final release names/metadata locally; does not upload')
+    parser.add_argument('--approved-builds', nargs=2, type=Path, metavar=('TESTED_PAIR', 'MODULE_BUILD'),
+                        help='Reuse the tested EXE and TGZ, verifying both original build records')
     parser.add_argument('--module-package', type=Path, help='Reuse an already verified TGZ without rebuilding or modifying it')
     parser.add_argument('--module-sha256', help='Required SHA-256 of the reused TGZ')
     args = parser.parse_args()
     if bool(args.module_package) != bool(args.module_sha256):
         parser.error('--module-package and --module-sha256 must be used together')
+    if args.approved_builds and args.module_package:
+        parser.error('choose either the approved pair or a module-only input')
     reused_module = None
     if args.module_package:
         reused_module = args.module_package.read_bytes()
@@ -91,15 +119,20 @@ def main():
     manifest = json.loads(files[MODULE + 'companion/manifest.json'])
     lock = json.loads(files[MODULE + 'package-lock.json'])
     version = pkg['version']
-    assert version == manifest['version'] == lock['version']
+    assert version == manifest['version'] == lock['version'] == lock['packages']['']['version']
     assert pkg['dependencies']['@companion-module/base'] == config['companionBase']
     assert pkg['devDependencies']['@companion-module/tools'] == config['companionTools']
+    flags = ['-trimpath', '-buildvcs=false', '-ldflags=-s -w -H windowsgui']
+    reused_exe = None
+    provenance = {}
+    if args.approved_builds:
+        reused_exe, reused_module, records = approved_builds(*args.approved_builds, files, version, config, flags)
+        provenance = {'approvedBuilds': records, 'exeOrigin': 'verified EXE reused byte-for-byte'}
     if reused_module is None and run('node', '--version').decode().strip() != config['node']:
         raise RuntimeError('Node version does not match release-toolchain.json')
     npm = shutil.which('npm.cmd' if os.name == 'nt' else 'npm')
     if reused_module is None and not npm:
         raise RuntimeError('npm is required on the build machine')
-    flags = ['-trimpath', '-buildvcs=false', '-ldflags=-s -w -H windowsgui']
     dist.mkdir(exist_ok=True)
     # A fresh source path on each invocation also checks path independence.
     with tempfile.TemporaryDirectory(prefix='build-', dir=dist) as temp:
@@ -110,8 +143,11 @@ def main():
             target.write_bytes(data)
         executable = source_root / 'OpenCompanionListener.exe'
         run('go', 'vet', './...', cwd=source_root / 'listener', env=env)
-        run('go', 'build', *flags, '-o', str(executable), '.', cwd=source_root / 'listener', env=env)
-        binary = executable.read_bytes()
+        if reused_exe is None:
+            run('go', 'build', *flags, '-o', str(executable), '.', cwd=source_root / 'listener', env=env)
+            binary = executable.read_bytes()
+        else:
+            binary = reused_exe
         module_root = source_root / MODULE
         build_env = os.environ.copy()
         # The upstream tool invokes npx through Windows PowerShell. Scope this
@@ -129,6 +165,7 @@ def main():
             module_binary = reused_module
         module_files = inspect_package(module_binary, version)
     info = json_bytes({
+        **provenance,
         'status': 'LOCAL RELEASE PACKAGE - NOT PUBLISHED' if args.release else 'LOCAL CANDIDATE - NOT APPROVED FOR PUBLICATION',
         'version': version, 'sourceCommit': commit, 'toolchain': config,
         'target': 'windows/amd64', 'goamd64': 'v1', 'cgo': False, 'goFlags': flags,

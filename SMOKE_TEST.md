@@ -1,14 +1,26 @@
 # Smoke test — Windows + Companion
 
+## v0.1.5 latest dashboard build
+
+**Owner-reported manual testing PASS.** The owner completed testing of the latest dashboard build and approved release preparation. The tested EXE is from `9735b7e` with the unchanged TGZ from `e99557d`. Individual cases, OS coverage and exact runtime versions for this final round were not supplied. No unchecked item below is inferred from this report. See [v0.1.5 validation](docs/VALIDATION-v0.1.5.md) for hashes, prior observations and automated evidence.
+
+Earlier input safety testing specifically confirmed automatic mouse button release on listener exit and the automation unsaved-change warning. These are owner reports for the preceding build.
+
 ## v0.1.5 owner testing after the session update
 
-Owner confirmed rapid reconnection PASS on the preceding session candidate. The following usability and held-input changes require a fresh isolated check.
+Owner confirmed rapid reconnection PASS on the preceding session candidate. Later results are recorded separately above.
 
 ## v0.1.5 owner testing before the session update
 
 The corrected TGZ imported successfully in Companion 5.1.3 and retained existing connection settings. Send Text worked on Croatian and English layouts. Unicode and multiline text worked in Word, WordCraft and Notepad++ with autocomplete disabled. Physical mode reproduced key positions. InDesign and UEFN remained layout-dependent. The external AHK feedback script updated all 11 variables. Longer disconnections triggered automation. A 2–3 second disable/enable cycle did not, prompting the session update.
 
-## v0.1.5 candidate — isolated Windows VM and copied Companion profile only
+## v0.1.5 repeatable checklist
+
+Use an isolated Windows VM and a copied Companion profile. Record the test versions and hashes. The boxes describe procedures for independent verification.
+
+- [ ] Verify Network & security and Automations separately. Make both dirty, leave and return, verify failed saves retain edits, then discard in one section. Check the other draft survives. No script should run on Discard.
+- [ ] Try direct delay entry and ± controls at 0 and 300 seconds. Confirm a held adjustment stops on release, cancellation or focus loss. Verify unchecked triggers disable editing.
+- [ ] Disable autocomplete and compare Send Text in a plain editor and target apps. Check variable expansion and the clipboard. Record layout-dependent behavior in InDesign and UEFN separately.
 
 - [ ] Import the rebuilt module, confirm visible connection instructions and manual examples for all shortcut actions. Check saved buttons and presets.
 - [ ] Open a copied legacy automation. Verify three inherited delays, disabled controls, distinct values after save/reload and startup priority over a shorter first-connection delay.
@@ -33,7 +45,7 @@ and ran most existing buttons successfully. Exact installed artifact hashes,
 host versions, individual button coverage, all presets and rollback were not
 specified. This is real-host evidence; it is not an isolated-profile test.
 Do not repeat completed tests or infer that every procedure below passed.
-See [v0.1.4 verification](docs/VALIDATION-v0.1.4.md) for current release gates.
+See [v0.1.4 verification](docs/VALIDATION-v0.1.4.md) for the scope of that release.
 
 ## Historical v0.1.3 evidence
 
@@ -94,9 +106,9 @@ and exported/copied Companion configuration; never unreviewed code on live butto
 - Changing LOCALAPPDATA does **not** isolate the HKCU startup registry key.
   Test Start with Windows only in the separate test account/VM; leave the
   production user's startup value and paired devices untouched.
-- Prepare ZORIN with [the isolated upgrade runbook](docs/ZORIN-VALIDATION.md).
+- Use [direct TGZ import](docs/COMPANION-INSTALL.md). The [ZORIN runbook](docs/ZORIN-VALIDATION.md) is historical guidance for the v0.1.3 source-folder installation.
 
-- Keep the original v0.1.3 snapshots (and any confirmed-working older EXE) and an export of your Companion configuration.
+- Keep the previous v0.1.4 listener, TGZ, private settings and full Companion backup. Preserve older snapshots separately.
 - Back up the existing Companion module directory.
 - Do not overwrite an existing release in place during first testing.
 
@@ -131,10 +143,10 @@ and exported/copied Companion configuration; never unreviewed code on live butto
 - [ ] Exercise all 38 presets where applicable; record OS-specific unavailable Settings pages and expected labels.
 - [ ] Restore the backed-up module **and** matching configuration export and verify rollback.
 
-## Release evidence
+## Historical checks and release evidence
 
 - [ ] Repeat applicable desktop checks on Windows 10 x64 and Windows 11 x64; record builds and deviations.
-- [x] Record a successful trusted antivirus scan: corrected EXE, Defender versions/result above; earlier failed/skipped attempts remain historical.
+- [x] Historical v0.1.3 scan only. See Defender versions/result above, earlier failed/skipped attempts remain historical.
 - [x] Record the artwork origin and redistribution permission: owner confirmation and byte-level verification in THIRD_PARTY_NOTICES.md.
 - [x] Owner identifies v0.1.3 as the first public release; preserve earlier development snapshots and never replace a published tag or asset.
 

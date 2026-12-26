@@ -1,18 +1,16 @@
 # Changelog
 
-## 0.1.5 — unreleased
+## 0.1.5
 
-- Give each automation trigger an independent delay, preserve legacy delays, and show draft and save status in a sticky dashboard bar. Rename Test to Run now.
-- Add visible connection setup and manual shortcut help.
-- Track listener holds and shared modifiers. Release on disconnect, session replacement, connection changes, restart or graceful exit. Add emergency release in Companion and the dashboard.
+- Type multiline Unicode text, expand Companion variables and optionally press Enter. Send Text leaves the clipboard unchanged.
+- Choose Standard virtual keys or advanced US physical key positions in all six press, hold and release actions. Simplified labels and visible help cover setup and manual shortcuts.
+- Run multiple trusted local scripts at startup, first connection or reconnection with independent 0–300 second delays and optional overlap prevention. Run now uses the current entry without saving.
+- Recognize quick reconnects through signed sessions. Cancel superseded connection timers and ignore stale checks. Legacy modules can still use the 20-second timeout.
+- Track held inputs and shared modifiers. Release on disconnect, session replacement, endpoint or pairing changes, restart or graceful exit. Add emergency release in Companion and the dashboard.
+- Show unsaved edits, save results and independent Discard buttons for network and automation settings. Add touch-friendly delay controls.
+- Preserve the existing connection ID, published actions, migration scripts and 38 opt-in presets. Include explicit TGZ directory entries for Companion's module importer.
 
-- Simplify keyboard choices and tooltips while retaining saved IDs, defaults and execution modes.
-- Recognize quick Companion restarts through signed session checks. Cancel superseded delays and ignore stale sessions and duplicate checks.
-- Preserve explicit pkg/ and pkg/companion/ directory entries for Companion 5.1.3 imports.
-
-- Add multiline Send Text with Companion variable expansion, native Unicode input and optional Enter.
-- Add opt-in US physical scan codes to all six keyboard builders. Existing buttons retain Standard behavior.
-- Add local dashboard automations with startup, first signed status and reconnect triggers, independent delays, overlap protection and manual testing.
+See the [upgrade instructions](README.md#upgrade-from-v014) and [v0.1.5 validation](docs/VALIDATION-v0.1.5.md). Keyboard results depend on the target application and layout.
 
 ## 0.1.4 — 2026-11-12
 

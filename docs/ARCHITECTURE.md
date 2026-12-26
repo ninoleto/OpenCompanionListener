@@ -1,4 +1,4 @@
-# Architecture and protocol (v0.1.5 development)
+# Architecture and protocol (v0.1.5)
 
 ## Components and boundaries
 
@@ -26,7 +26,7 @@ The Companion module is independent of any other listener/module. It can run on 
 ## Protocol
 
 Requests:
-- `GET /v1/status` (signed session JSON or empty legacy body), returns JSON with `ok`, `version`, `platform` when paired.
+- `GET /v1/status` (signed session JSON or empty legacy body), returns JSON with `ok`, `version`, `platform` and `input_sessions` when paired.
 - `POST /v1/command` (UTF-8 JSON), returns `{"ok":true}` when the listener's action function returns no error. **This does not guarantee a spawned application fully initialized.**
 - Both endpoints require the same signed authentication headers and a matching trusted TCP peer IP.
 
@@ -51,9 +51,9 @@ This is **HTTP without TLS**. The signature is not encryption. Only deploy on a 
 
 ## Commands
 
-All commands are JSON with a `type` field. Only listed fields are accepted (unrecognized fields are rejected). Example shapes:
+All commands are JSON with a `type` field. Unknown fields are rejected. The following examples show legacy request shapes. In a negotiated input session, also include the active `session_id` on hotkey, key_down, key_up, click, mouse_down, mouse_up and release_all. Each line is a separate request.
 
-```json
+```jsonl
 {"type":"hotkey","keys":"CTRL+SHIFT+F23"}
 {"type":"hotkey","keys":"CTRL+LBRACKET","keyboard_mode":"physical"}
 {"type":"send_text","text":"Čakovec\n123 + 🙂","enter":false}
@@ -89,7 +89,7 @@ All commands are JSON with a `type` field. Only listed fields are accepted (unre
 - Tray: Open GUI, Restart Listener, Exit. Restart rebinding affects API port while leaving local UI/tray alive.
 - Per-user HKCU Run startup is opt-in; launching at Windows sign-in does not create a Windows service.
 - Settings live at `%LOCALAPPDATA%\OpenCompanionListener\settings.json`. This contains a private pairing key and **must never be committed**.
-- The local UI includes signed-key rotation; rotating requires updating the Companion connection.
+- The local UI rotates the pairing key. Update the Companion connection after rotation. Network and automation drafts have separate last-saved snapshots. Discard restores the corresponding snapshot in the browser without a POST.
 
 ### Held inputs
 
@@ -99,11 +99,11 @@ Under the settings lock, holds own successful downs by chord and physical slot. 
 
 ### Automations
 
-Only local dashboard POSTs to `/ui/automations` (replace list) and `/ui/automations/test` (one draft) accept automation definitions. The Run now button submits a draft immediately. Each of `startup_delay`, `first_delay` and `reconnect_delay` is an integer from 0 through 300 seconds. Missing fields inherit the legacy `delay`, including for unchecked triggers. Explicit zero wins. The next settings save writes the new form. Pending startup has priority over simultaneous first connection. Settings are persisted before activation. Empty or absent lists disable automatic execution. No new remote endpoint or polling. The listener claims the dashboard port before scheduling startup. Only authenticated GET status requests renew a 20-second deadline. One controller session is tracked across sockets.
+Only local dashboard POSTs to `/ui/automations` (replace list) and `/ui/automations/test` (one draft) accept automation definitions. The Run now button submits a draft immediately. Each of `startup_delay`, `first_delay` and `reconnect_delay` is an integer from 0 through 300 seconds. Missing fields inherit the legacy `delay`, including for unchecked triggers. Explicit zero wins. The next settings save writes the new form. Pending startup has priority over simultaneous first connection. Settings are persisted before activation. Empty or absent lists disable automatic execution. No new remote endpoint or polling. The listener claims the dashboard port before scheduling startup. Only accepted, authenticated GET status requests renew a 20-second deadline. One controller session is tracked across sockets.
 
-The new module sends a JSON body on the existing GET with explicit Content-Length. Its `session_id` is 16 random bytes encoded as lowercase hex. `started_ms` is the module initialization time in Unix milliseconds. `sequence` starts at 1 and increases for each check. All three are covered by the existing body digest and HMAC. The listener accepts empty bodies from older modules. Use a direct connection since proxies may drop GET bodies.
+Every 6.5 seconds the module sends a JSON body on the existing GET with explicit Content-Length. Its `session_id` is 16 random bytes encoded as lowercase hex. `started_ms` is the module initialization time in Unix milliseconds. `sequence` starts at 1 and increases for each check. All three are covered by the existing body digest and HMAC. The listener accepts empty bodies from older modules. Use a direct connection since proxies may drop GET bodies.
 
-Companion 5.1.3 build 10036 queues a stop on disable and a new module initialization on enable (Instance/Controller.ts and Instance/ProcessManager.ts). Initialization creates the identity even for an existing connection. A settings update retains it. The first accepted check in the listener process uses the first-connection trigger. A different ID with a strictly newer start time immediately cancels old connection timers and schedules reconnect triggers once. Startup timers remain independent. Within a session only increasing sequences renew the deadline. The latest accepted identity and sequence survive timeout in memory. An empty legacy check cannot renew an active identified session. Controller time must advance between initializations. Tied or older start times are ignored to prevent oscillation.
+Companion 5.1.3 build 10036 queues a stop on disable and a new module initialization on enable (Instance/Controller.ts and Instance/ProcessManager.ts). Initialization creates the identity even for an existing connection. A settings update retains it. The first accepted check in the listener process uses the first-connection trigger. A different ID with a strictly newer start time immediately cancels old connection timers and schedules reconnect triggers once. Startup timers remain independent. Within a session only increasing sequences renew the deadline. The latest accepted identity and sequence survive timeout in memory. An outstanding startup run takes priority over an overlapping connection trigger. The first connection within 20 seconds of startup dispatch also skips that duplicate run. An empty legacy check cannot renew an active identified session. Controller time must advance between initializations. Tied or older start times are ignored to prevent oscillation.
 
 Changing the endpoint, trusted peer or pairing key invalidates the session. Expiry cancels connection timers, with a second deadline check at dispatch. See [operator behavior](../README.md#automations) for deduplication and process limits.
 
@@ -115,8 +115,8 @@ Changing the endpoint, trusted peer or pairing key invalidates the session. Expi
 - `src/presets.cjs`: 38 optional presets, never automatically mapped to the user's grid.
 - `src/upgrades.cjs`: action migration from previous module versions. Must remain compatible with old stored config until explicitly deprecated and documented.
 - `@companion-module/base` is the only external runtime module dependency.
-- Release TGZs bundle the runtime dependencies and import through Companion's Modules page. End users do not install Node.js or npm; source builds are documented separately in [DEVELOPMENT.md](DEVELOPMENT.md).
-- Base 1.13.6 is pinned and its transitive dependencies are locked. API 1.13 requires at least Companion 4.1 per the upstream matrix; actual host smoke testing remains required. See [installation](COMPANION-INSTALL.md).
+- Release TGZs start with explicit `pkg/` and `pkg/companion/` directories, include `pkg/companion/manifest.json`, bundle the runtime dependencies and import through Companion's Modules page. End users do not install Node.js or npm; source builds are documented separately in [DEVELOPMENT.md](DEVELOPMENT.md).
+- Base 1.13.6 is pinned and its transitive dependencies are locked. Source API 1.13.0 targets Companion 4.1 or later with Node 22. The official builder records API 1.13.6 and entrypoint `../main.js` in the shipped manifest. The host must also support package import. See [installation](COMPANION-INSTALL.md).
 - HTTP responses are capped at 8192 bytes; aborts/errors reject requests and a 3.5-second overall deadline also bounds continuously streaming peers and socket queueing.
 - Success logs say `OS accepted`: SendInput/ShellExecute acceptance is not evidence that a launched GUI initialized or completed a task. Remote launch commands do not track completion. Local automations separately report process start and exit when a handle is available.
 

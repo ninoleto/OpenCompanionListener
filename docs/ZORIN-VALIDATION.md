@@ -1,6 +1,6 @@
 # ZORIN: stage, validate, migrate and roll back safely
 
-**Historical v0.1.3 source-development runbook.** For v0.1.4 user installation,
+**Historical v0.1.3 source-development runbook.** For current user installation,
 use [Companion GUI package import](COMPANION-INSTALL.md). The approval/status
 statements below describe the earlier validation session, not current release gates.
 

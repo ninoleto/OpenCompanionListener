@@ -13,7 +13,7 @@ in the Windows archive. There are no external Go module dependencies.
 
 ## Companion module
 
-The v0.1.4 Companion TGZ bundles the runtime dependencies into `main.js` using
+The v0.1.5 Companion TGZ bundles the runtime dependencies into `main.js` using
 official `@companion-module/tools` 2.9.1. It includes the builder's generated
 license notices in `LICENSE` and the upstream base notice in
 `COMPANION-BASE-LICENSE.txt` (also kept in the source module's `licenses/`).

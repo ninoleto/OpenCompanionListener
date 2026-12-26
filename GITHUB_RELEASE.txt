@@ -1,77 +1,36 @@
-# Open Companion Listener v0.1.4
+# Open Companion Listener v0.1.5
 
-Open Companion Listener receives commands from Bitfocus Companion and sends
-keystrokes, shortcuts, mouse clicks, movement and scrolling to a Windows PC.
-It can also open applications, files, URLs and scripts through an installed
-interpreter or file association. It is free and open source under the MIT license.
-
-## What changed
-
-The Companion module is now a bundled TGZ installed through **Modules → Import
-module package**. Ordinary users need no separate Node.js, npm or developer
-folder. Installation and upgrade instructions are separate from developer docs.
-The signed protocol, connection/action IDs, 38 optional presets and migrations
-remain compatible. Existing connections and buttons should be retained.
-
-The Windows executable, tray and dashboard use the supplied owner-approved logo.
-The dashboard retains its existing layout and colors. The verified Companion
-TGZ is preserved byte-for-byte during final packaging.
-
-The owner confirms successful GUI import on the production Companion host,
-retained settings, a working connection and most existing buttons working.
-The owner also confirms live Windows testing PASS for the EXE, tray, dashboard
-and existing Companion buttons. Detailed all-preset and OS-matrix coverage is
-not claimed.
-
-These are the unchanged verified artifacts built from source commit
-`30be74c8841594d67a4aaf49ee5cc4f6db36c827`, tagged `v0.1.4`. Their embedded
-build-time metadata remains unchanged; current validation is recorded in the
-[release verification](https://github.com/ninoleto/OpenCompanionListener/blob/main/docs/VALIDATION-v0.1.4.md).
+Control a Windows 10 or 11 x64 PC from Bitfocus Companion. Type text, send shortcuts, move or click the mouse, scroll and open applications from your buttons. Free and open source under the MIT license.
 
 ## Downloads
 
-| File | Purpose |
-| --- | --- |
-| [OpenCompanionListener-v0.1.4-Windows-x64.zip](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/OpenCompanionListener-v0.1.4-Windows-x64.zip) | Windows executable, source, documentation and licenses |
-| [community-openlistener-0.1.4.tgz](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/community-openlistener-0.1.4.tgz) | Importable Companion module with bundled dependencies |
-| [OpenCompanionListener-v0.1.4-Source.zip](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/OpenCompanionListener-v0.1.4-Source.zip) | Optional complete source |
-| [BUILD-INFO.json](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/BUILD-INFO.json) | Source commit and build hashes |
-| [SHA256SUMS.txt](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/SHA256SUMS.txt) | Download checksums |
+Most users need these two files.
 
-Compare each downloaded file's SHA-256 with SHA256SUMS.txt. Windows PowerShell
-provides `Get-FileHash -Algorithm SHA256 <filename>`.
+- [Windows application (ZIP)](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/OpenCompanionListener-v0.1.5-Windows-x64.zip)
+- [Companion module (TGZ)](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/community-openlistener-0.1.5.tgz)
 
-## Installation
+[Source code](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/OpenCompanionListener-v0.1.5-Source.zip) · [Build information](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/BUILD-INFO.json) · [SHA-256 checksums](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/SHA256SUMS.txt)
 
-1. On Windows 10/11 x64, extract the Windows ZIP into a permanent folder and run
-   `OpenCompanionListener.exe` as your normal user. It starts silently in the tray.
-2. Choose **Open GUI** from the tray, then configure the listen IP, trusted
-   Companion IP and API port (default `17992`). Keep the pairing key private.
-3. In Companion 4.1+ with the node22 runtime, open **Modules → Import module
-   package** on the Companion host and select the compressed TGZ.
-4. Add an **Open Companion Listener** connection, enter the Windows IP, API port
-   and pairing key, and check that it connects. When upgrading, export your
-   configuration first and select the new version for the existing connection.
-5. Configure actions or drag optional presets onto your pages. Input goes to
-   the focused Windows application.
+## What's new
 
-For old development-folder installations, follow the
-[transition and rollback guide](https://github.com/ninoleto/OpenCompanionListener/blob/main/docs/COMPANION-INSTALL.md).
-Keep a local copy of the old module and its matching configuration backup.
+- **Send Text** types multiple lines, Unicode and Companion variables without changing your clipboard. You can add a final Enter.
+- **Physical key position** sends US keyboard positions. Standard remains the default. The shortcut builder and manual entry include guidance.
+- **Automations** run trusted local scripts at startup, first connection or reconnection. Each trigger has its own delay. The dashboard adds touch controls, unsaved-change warnings, Discard and Run now.
+- **Held-input cleanup** releases tracked keys and mouse buttons on disconnect, restart or normal exit. Release all held inputs is available in Companion and the Windows dashboard.
 
-## Security and limits
+## Install or upgrade
 
-Commands are authenticated with HMAC-SHA256 but are not encrypted. Use a trusted
-LAN/private overlay and restrict the API firewall rule to the Companion host.
-Never expose API or dashboard ports to the Internet. Pairing grants desktop-user
-authority, including launching code. Do not run the listener as Administrator.
+1. Extract the Windows ZIP. Run **OpenCompanionListener.exe** as your regular user. Right-click its tray icon and choose **Open GUI**.
+2. Open **Settings**. For one PC, keep the defaults. For two computers, set the Windows listen IP and the trusted Companion host IP.
+3. In Companion, select **Modules → Import module package** and open the TGZ directly. Companion supplies the runtime.
+4. Add **Open Companion Listener** under Connections. Enter the Windows IP, API port (default `17992`) and private pairing key from Settings.
 
-The EXE is unsigned. Windows focus, UAC and session restrictions apply.
-An “OS accepted” response does not prove that a launched task finished.
-See [security](https://github.com/ninoleto/OpenCompanionListener/blob/v0.1.4/SECURITY.md)
-and [verification scope](https://github.com/ninoleto/OpenCompanionListener/blob/main/docs/VALIDATION-v0.1.4.md).
+**Upgrading from v0.1.4?** Back up both configurations and keep your old files first. Exit the old listener before starting the new one. Import the TGZ and select 0.1.5 on your **existing connection** to keep your buttons. Verify them after restarting Companion.
 
-[Developer instructions](https://github.com/ninoleto/OpenCompanionListener/blob/v0.1.4/docs/DEVELOPMENT.md)
-cover builds and contributions. Report sanitized versions and reproduction steps
-in [GitHub Issues](https://github.com/ninoleto/OpenCompanionListener/issues);
-never include pairing keys or private settings.
+## Before use
+
+Pairing grants desktop-user control, including program execution. Requests are signed but unencrypted. Use a trusted network, restrict the API firewall rule to the Companion host and keep the dashboard local. The EXE is unsigned.
+
+Focus the target window first. Autocomplete can interfere with Send Text. InDesign and UEFN shortcuts can still depend on the active layout. Windows may block input to elevated windows, and forced termination can prevent cleanup.
+
+[User guide](https://github.com/ninoleto/OpenCompanionListener/blob/v0.1.5/README.md) · [Installation and rollback](https://github.com/ninoleto/OpenCompanionListener/blob/v0.1.5/docs/COMPANION-INSTALL.md) · [Security](https://github.com/ninoleto/OpenCompanionListener/blob/v0.1.5/SECURITY.md) · [GitHub Issues](https://github.com/ninoleto/OpenCompanionListener/issues)

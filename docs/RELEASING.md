@@ -1,108 +1,60 @@
-# Release workflow (maintainer and contributors)
+# Release guide
 
-v0.1.4 is in preparation. Do not publish until final packages are verified.
-Preserve the published v0.1.3 tag, binaries and assets. Follow
-[VALIDATION-v0.1.4.md](VALIDATION-v0.1.4.md) for current evidence and blockers.
+Version **0.1.5** keeps the manually tested Windows EXE and bundled Companion TGZ. See [validation](VALIDATION-v0.1.5.md) and [smoke records](../SMOKE_TEST.md). Keep [v0.1.4](VALIDATION-v0.1.4.md), its tag, assets and history intact.
 
-## Toolchain and checks
+## Validate the source
 
-Use the existing versions in `tools/release-toolchain.json`: Go 1.27.4,
-Node 22.23.4, Companion base 1.13.6 and Companion tools 2.9.1.
-Python 3.11+ builds the archives. These tools are needed by developers only.
-Windows race tests also require a compatible MinGW C compiler.
-The release EXE uses CGO=0.
+1. Use the pins in [release-toolchain.json](../tools/release-toolchain.json) and the [developer instructions](DEVELOPMENT.md). Run Go race tests, both vet configurations, module tests, manifest validation, package regressions and the isolated dashboard checks. Check `git diff --check` and documentation links.
+2. Record the owner's report separately from automated evidence. Keep test credentials private. Never stop a working listener or change a production profile for validation. Only run `node tools/smoke_listener.cjs <exe>` with dashboard port 17993 free and isolated test data.
+3. Review the committed inventory for credentials, personal paths, settings, scripts, logs, caches and generated artifacts. Review any security scans against their own version, date and file hash.
+4. Commit the reviewed source locally. The packager reads a clean `git archive HEAD`. It refuses an existing output directory. The source commit in the release build record is the intended tag target.
 
-Run the commands in [DEVELOPMENT.md](DEVELOPMENT.md): Go race tests, both
-vet configurations, Windows GUI build, module tests and manifest validation.
-The TGZ builder needs the locked development dependencies, so use
-`npm ci --ignore-scripts --no-audit --no-fund` without `--omit=dev` when
-building packages. Reuse existing toolchains, caches and isolated test profiles.
+## Choose a packaging path
 
-Record existing security-scan evidence and its artifact/date limits; do not
-describe a previous binary's scan as verification of a rebuilt binary.
-Review the changed files for private data, run `git diff --check`, and commit
-the reviewed source on the development branch before final packaging.
+**For a new candidate** run `py -3.13 tools/package_release.py --output dist/candidate` from the repository root with the pinned tools on PATH. The normal builder uses the locked module toolchain and compiles the listener for Windows x64. Keep development dependencies for this build. Normalization preserves payload bytes and writes explicit directories before the files. Import and test the resulting TGZ on a separate Companion host or profile.
 
-## Reproducible local packages
-
-The builder requires a clean working tree and reads only `git archive HEAD`.
-It checks Go and Node versions, dependency pins and the Go license. It builds
-Windows/amd64, GOAMD64=v1, CGO=0 with
-`-trimpath -buildvcs=false -ldflags='-s -w -H windowsgui'`, records the source
-commit in BUILD-INFO.json and excludes private settings/caches/dependencies.
-
-From the root, with the pinned tools on PATH:
+**For the approved v0.1.5 pair**, use the two retained test directories. The first contains the extracted tested EXE, tested TGZ and dashboard BUILD-INFO. The second contains the BUILD-INFO for the original module compilation. Confirm the trusted digests in [validation](VALIDATION-v0.1.5.md) first. Use PowerShell from the repository root.
 
 ```powershell
-$moduleArgs = @('--module-package', 'dist/module-v0.1.4-verified/community-openlistener-0.1.4.tgz', '--module-sha256', '949ab82e84ebf9cf0ccdaff3d811bc4486af41adfcf0a20c3f823928a299b725')
-py -3.13 tools/package_release.py --release --output dist/release-v0.1.4 @moduleArgs
-if ($LASTEXITCODE) { throw 'First build failed' }
-py -3.13 tools/package_release.py --release --output dist/release-v0.1.4-reproduction @moduleArgs
-if ($LASTEXITCODE) { throw 'Second build failed' }
-if ((Get-Content dist/release-v0.1.4/SHA256SUMS.txt -Raw) -cne (Get-Content dist/release-v0.1.4-reproduction/SHA256SUMS.txt -Raw)) {
-    throw 'Builds differ'
+$pair = 'dist/test-v0.1.5-dashboard'
+$moduleBuild = 'dist/test-v0.1.5-input-safety'
+$inputs = @('--approved-builds', $pair, $moduleBuild)
+py -3.13 tools/package_release.py --release --output dist/release-v0.1.5 @inputs
+if ($LASTEXITCODE) { throw 'Packaging failed' }
+py -3.13 tools/package_release.py --release --output dist/release-v0.1.5-reproduction @inputs
+if ($LASTEXITCODE) { throw 'Repeat packaging failed' }
+$dir = 'dist/release-v0.1.5'
+if ((Get-Content "$dir/SHA256SUMS.txt" -Raw) -cne (Get-Content 'dist/release-v0.1.5-reproduction/SHA256SUMS.txt' -Raw)) {
+    throw 'Package sets differ'
 }
-Get-Content dist/release-v0.1.4/SHA256SUMS.txt | ForEach-Object {
+Get-Content "$dir/SHA256SUMS.txt" | ForEach-Object {
     $expected, $name = $_ -split '  ', 2
-    if ((Get-FileHash -Algorithm SHA256 (Join-Path dist/release-v0.1.4 $name)).Hash.ToLowerInvariant() -ne $expected) {
-        throw "Checksum mismatch: $name"
+    if ((Get-FileHash -Algorithm SHA256 (Join-Path $dir $name)).Hash.ToLowerInvariant() -ne $expected) {
+        throw "Checksum mismatch for $name"
     }
 }
+py -3.13 tools/validate_module_package.py "$dir/community-openlistener-0.1.5.tgz"
+if ($LASTEXITCODE) { throw 'TGZ invalid' }
 ```
 
-On Bash, use `python3` for the same builder commands, compare checksum files
-with `cmp`, then run `sha256sum --check SHA256SUMS.txt` in the output directory.
-Pass the same `--module-package` and `--module-sha256` values explicitly on Bash.
-For this artwork-only completion, these paired arguments validate and copy the
-previously verified TGZ unchanged; no Node/npm invocation, install or module
-rebuild occurs. BUILD-INFO records its reused origin. The default builder path
-still builds modules from source for future module changes and CI.
-Use fresh directory names on subsequent attempts; the builder refuses overwrite.
-Omit `--release` for candidate ZIP names. The flag only selects final filenames
-and metadata; it does not publish or prove verification is complete.
+With `--approved-builds`, the packager compares the listener and module source inventories, toolchain, versions, build flags and input hashes with the original build records. Windows vet still runs. It skips both binary builds. `approvedBuilds` records the original commits and input metadata digests. `sourceCommit` identifies the full source snapshot packaged with the updated documentation. A byte change to the bundled HELP counts as a module source change. If an input differs, investigate before creating a new candidate and repeat the affected tests with owner review.
 
-ZIP entries have fixed ordering, timestamps and permissions. TGZ normalization
-changes archive metadata only; payload bytes come from the official builder.
-Text follows `git archive` attributes/configuration, which can convert line
-endings. Two matching local builds establish local repeatability, not independent
-cross-host reproduction.
+For a new Windows build with an unchanged module, the separate `--module-package` and `--module-sha256` options accept a verified TGZ. Do not combine them with `--approved-builds`. The `--release` flag only selects final local names and metadata. No packaging command publishes anything.
 
-## Exact release files
+## Verify the five files
 
-- `OpenCompanionListener-v0.1.4-Windows-x64.zip`: Windows EXE, full source, documentation and licenses.
-- `community-openlistener-0.1.4.tgz`: bundled module, help and notices, imported through Companion's GUI.
-- `OpenCompanionListener-v0.1.4-Source.zip`: complete committed source.
-- `BUILD-INFO.json`: source commit, toolchain, flags and EXE/module/source hashes.
-- `SHA256SUMS.txt`: hashes for both ZIPs, the TGZ and BUILD-INFO.json.
+| Filename | Contents and checks |
+| --- | --- |
+| `OpenCompanionListener-v0.1.5-Windows-x64.zip` | Windows GUI EXE, full source, documentation, licenses and build record. Compare the extracted EXE to the approved file. |
+| `community-openlistener-0.1.5.tgz` | Byte-identical to the tested TGZ. Check leading directory entries `pkg/` and `pkg/companion/`, then `pkg/companion/manifest.json`, bundled entrypoint, help and licenses. |
+| `OpenCompanionListener-v0.1.5-Source.zip` | Committed files and build record. Check both ZIPs for safe paths, CRCs, inventory and exact source hashes. |
+| `BUILD-INFO.json` | Version, packaged revision, artifact origins, toolchain, flags and hashes. Compare both embedded copies. |
+| `SHA256SUMS.txt` | SHA-256 of the other four files. Verify independently. |
 
-Validate ZIP CRCs, safe paths, source hashes, EXE GUI/x64 metadata and embedded
-artwork against the approved assets. Validate the compressed module with
-`python tools/validate_module_package.py <package.tgz>`.
-Reject missing entrypoints even if the build exited successfully. Check
-generated dependency notices and confirm no host-side npm install is needed.
+Repeatability here means both local packaging runs produced the same bytes from the same inputs. A clean-room source rebuild is a separate check.
 
-## Windows and Companion evidence
+## Publication and recovery
 
-Use [SMOKE_TEST.md](../SMOKE_TEST.md). Record owner reports as owner reports,
-without repeating completed tests or marking unspecified cases passed. The owner
-confirms the v0.1.4 TGZ imported through the GUI on the production Companion host,
-retained connection settings, connected and ran most existing buttons.
+Obtain explicit owner approval for publication separately from preparation. Before publication, validate the planned release URLs in [GITHUB_RELEASE.txt](../GITHUB_RELEASE.txt) against the exact filenames and source tree. After authorization, use a new annotated `v0.1.5` tag on the verified source commit, the prepared Markdown and the five files above. Check remote CI, rendered links, anonymous downloads, hashes and a separate installation before recording those outcomes.
 
-Keep the working listener, settings, startup entry and Companion installation
-untouched. The limited `node tools/smoke_listener.cjs <candidate.exe>` check
-requires a free dashboard port and uses temporary settings; it must not stop a
-running listener. It does not verify visible tray behavior or desktop input.
-Record final artwork/EXE checks separately from earlier module tests.
-Unobserved detailed cases and final-package identity remain explicit limits.
-
-## GitHub publication
-
-Only after final verification, publish the reviewed commit as a new annotated
-`v0.1.4` tag and release, with `GITHUB_RELEASE.txt` as the body and all five
-files above. Do not move the v0.1.3 tag or replace/delete its assets.
-Verify the release commit's GitHub Actions, rendered documentation and download
-links. Download the uploaded files independently and compare SHA-256 checksums.
-Record publication and independent installation as separate facts.
-
-Rollback uses the previous Windows EXE and matching Companion module/configuration
-backup. Never rewrite a published release to perform a rollback.
+If a deployment fails, restore the previous EXE, module and matching private configuration backups. Correct a published defect in a new patch release. Never move a published tag or silently replace its binaries.

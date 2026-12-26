@@ -1,436 +1,149 @@
-# Open Companion Listener v0.1.5 (local development)
-
-The public downloads and release evidence below are for **v0.1.4**. To test v0.1.5, use the matching local Windows x64 candidate and import `community-openlistener-0.1.5.tgz` directly into an isolated Companion profile. See the [smoke checklist](SMOKE_TEST.md).
-
-### Send Text
-
-Enter multiple lines and Companion variables in **Send Text**. Companion expands variables when the button runs. Windows sends Unicode, including ČćĐšž, digits, symbols and emoji, to the focused control without using the clipboard. Each line break presses Enter. The optional final Enter is off by default. Some controls submit on Enter or ignore injected input. The complete JSON request must fit in 8192 UTF-8 bytes. Text stays out of listener and module logs but is visible to the receiving app and travels over unencrypted HTTP. Keep secrets out of button definitions.
-
-### Keyboard mode
-
-Single-key and shortcut actions default to **Standard (Recommended)** for Windows virtual keys. Use **Shortcut builder (Recommended)** for modifiers and a single key or **Manual entry (Advanced)** for existing combinations. Choose **Physical key position (Advanced)** to send scan codes for US keyboard positions. For example, US Y is the position between T and U, which can type Z on a Croatian layout. The US left bracket is the key immediately right of P. Choose the same mode for Hold and Release. Generic modifiers use the left position. Pause and Numpad Separator require Standard. The active layout still affects InDesign and UEFN shortcuts. The listener leaves your Windows layout unchanged.
-
-### Releasing held inputs
-
-Use the same keys and keyboard mode for Hold and Release. To enter a shortcut manually, join key names with a plus sign, for example `CTRL+SHIFT+S`. **Release all held inputs** is available as a Companion action and on the Windows dashboard. It releases keys and mouse buttons held by the listener. Overlapping shortcuts share modifiers until the last matching release.
-
-The listener also releases holds on a confirmed disconnect, a new module session, endpoint or pairing changes, restart and graceful exit. A network interruption can take 20 seconds to confirm. Windows input restrictions, unavailable device notifications, force termination and simultaneous hardware input can prevent recovery. Check Activity for remaining inputs and retry if needed.
-
-### Automations
-
-Open **Tray → Open GUI → Automations → Add script**. Enter a trusted absolute local drive path and optional Windows arguments. Each trigger has a separate delay from 0 to 300 seconds. Select a trigger to edit its delay. Existing entries inherit the old delay for all three triggers. Enable the entry and select **Save automations**. Entries start disabled.
-
-**Run now** uses the current file and arguments immediately without saving or enabling it. Check Activity by filename. The save bar stays visible while you scroll. If saving fails, your edits stay in this tab so you can retry.
-
-- Startup means a new listener process. A tray API restart does not repeat it. The first signed status check marks the first connection. After 20 seconds without a valid check, delayed connection runs are cancelled and the next check counts as a reconnection. With the matching v0.1.5 module, disabling and re-enabling a connection starts a new signed session. Its first check counts as a reconnection even within 20 seconds. This cancels pending connection runs from the previous session and starts the configured reconnect delay. Ordinary checks and settings updates keep the same session. Older modules rely on the timeout alone.
-- A pending startup run covers an overlapping connection. A first connection within 20 seconds after startup dispatch also shares that run. Saving changes cancels pending runs for edited or removed entries. Running processes continue.
-- EXE runs directly, BAT through cmd.exe, PS1 through PowerShell 7 in its standard installation or Windows PowerShell, and AHK through its installed Open association. Execution policies apply. Quote arguments as required by the interpreter. BAT arguments can contain shell commands.
-- Overlap prevention tracks the launched process per entry in this listener session. Detached children, launchers that exit early and associations without a process handle can outlive tracking. Scripts handle their own feedback. A process exit code cannot confirm an external task succeeded.
-
+# Open Companion Listener v0.1.5
 
 **Control your Windows PC using Bitfocus Companion, Stream Deck, or any other Companion-compatible control device.**
 
-Open Companion Listener is a **free, open-source Windows application** that allows [Bitfocus Companion](https://bitfocus.io/companion) to send keyboard commands, mouse actions, and application launch requests to your computer over a local network.
+Open Companion Listener is a free, open-source Windows application that lets [Bitfocus Companion](https://bitfocus.io/companion) type text, press keys, control the mouse and open programs on your PC. The listener runs in the Windows system tray. Companion can run on the same PC or another computer on your trusted network.
 
-Want to launch a program with one button, send a keyboard shortcut, scroll through a document, switch between applications, or run your own automation scripts?
+No subscription, account, cloud service or VICREO installation is required. The project is [MIT licensed](LICENSE).
 
-**Open Companion Listener makes that possible.**
+![Open Companion Listener dashboard in an earlier version](https://github.com/user-attachments/assets/6da70034-3ae5-4462-8339-6f7085c11d63)
 
-No subscriptions. No cloud accounts. No locked features. No license fees.
-
-**100% free and open source under the MIT License.**
-
-![Open Companion Listener Dashboard](https://github.com/user-attachments/assets/6da70034-3ae5-4462-8339-6f7085c11d63)
-
----
-
-## 💡 What is Open Companion Listener?
-
-If you've never used [Bitfocus Companion](https://bitfocus.io/companion), here's the basic idea.
-
-Bitfocus Companion is software that lets you create programmable buttons to control other devices, applications, and services. It's commonly used with hardware such as the Elgato Stream Deck, but it supports other control methods too.
-
-**Open Companion Listener adds Windows desktop control to those buttons.**
-
-It works through two components:
-
-- **Open Companion Listener** — a small application running on the Windows computer you want to control.
-- **Open Companion Listener Companion Module** — a module installed in Bitfocus Companion that sends commands to the Windows application.
-
-When you press a configured Companion button, the module sends a command over your private network. The Windows listener receives that command and performs the requested action.
-
-Both components can run on the same computer or on separate computers connected to the same trusted network.
-
-### Why would you use it?
-
-Normally, controlling Windows applications requires reaching for your keyboard or mouse.
-
-With Open Companion Listener, you can assign commonly used commands to dedicated buttons and execute them instantly.
-
-It can be useful for:
-
-- Controlling applications with custom keyboard shortcuts
-- Creating one-button workflows
-- Launching frequently used programs, files, and folders
-- Automating repetitive desktop tasks
-- Controlling a Windows computer from another location on your local network
-- Building custom control surfaces with Bitfocus Companion
-- Integrating Windows desktop actions into larger Companion workflows
-
-You decide what each button does.
-
----
-
-## 🎛️ Features
-
-Open Companion Listener supports several types of desktop control.
-
-| Feature | Description |
-|---|---|
-| ⌨️ **Keyboard shortcuts** | Send combinations such as Ctrl+C, Ctrl+V, Alt+Tab, or custom shortcuts |
-| 🖱️ **Mouse buttons** | Simulate left, right, and middle mouse clicks |
-| ↕️ **Mouse scrolling** | Scroll vertically or horizontally |
-| ↔️ **Mouse movement** | Move the mouse pointer |
-| 🚀 **Launch applications** | Start installed Windows programs |
-| 📁 **Open files and folders** | Open documents, files, and folders |
-| 🌐 **Open websites** | Launch URLs in your default browser |
-| ⚙️ **Run scripts** | Launch scripts through installed interpreters or configured file associations |
-| 🎛️ **Companion presets** | Choose from 38 optional ready-made presets |
-| 🖥️ **Web dashboard** | Configure the listener through a local browser interface |
-| 🔔 **System tray integration** | Keep the listener running without an open application window |
-| 🔐 **Authenticated commands** | Use a pairing key and HMAC-SHA256 authentication |
-
-### A practical example
-
-Imagine having five buttons on your Stream Deck:
-
-| Button | Action |
-|---|---|
-| **1 — Open App** | Launch your favorite Windows application |
-| **2 — Save As** | Send Ctrl+Shift+S to the active application |
-| **3 — Scroll Down** | Scroll through a document or webpage |
-| **4 — Switch Window** | Send Alt+Tab to switch applications |
-| **5 — Run Script** | Launch a PowerShell, batch, or AutoHotkey script |
-
-Instead of using your keyboard and mouse for these tasks, you simply press the corresponding Companion button.
-
-You can combine Open Companion Listener actions with other Companion actions to create more advanced workflows.
-
-**Important:** Keyboard and mouse input is sent to the active Windows desktop session. Keyboard shortcuts generally affect whichever application currently has focus.
-
-For entering entire text strings, you can use an external script such as AutoHotkey. A dedicated native Send Text action is not currently included.
-
----
-
-## 🖥️ Windows application
-
-Open Companion Listener is a lightweight, native Windows application.
-
-It runs in the system tray and provides a browser-based dashboard for configuration.
-
-### Windows listener features
-
-- Native Windows x64 executable
-- Runs under your normal Windows user account
-- System tray operation
-- Local web-based configuration dashboard
-- Configurable network listening address and port
-- Trusted Companion host configuration
-- Pairing-key authentication
-- Option to start automatically with Windows
-- Controls for opening the interface, restarting the listener, and exiting the application
-
-The default API port is **17992**.
-
-The dashboard is accessed locally on the Windows computer.
-
-No cloud service or separate account is required.
-
----
+*Earlier dashboard shown. In v0.1.5, look for Automations in the sidebar and Release all held inputs on the dashboard.*
 
 ## 📥 Downloads
 
-**For normal use, you only need two files: the Windows application and the Companion module.**
+Most users need **the first two files**. Use Windows 10 or 11 x64 for the listener. For Companion, use a version with module package import and the Node 22 module runtime (API 1.13, Companion 4.1 or later). The owner tested import with Companion 5.1.3.
 
-| Download | Description |
-|---|---|
-| **[Windows Application — v0.1.4](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/OpenCompanionListener-v0.1.4-Windows-x64.zip)** | The Windows listener executable and documentation |
-| **[Companion Module — v0.1.4](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/community-openlistener-0.1.4.tgz)** | Ready-to-import Bitfocus Companion module |
-| [Complete Source Code](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/OpenCompanionListener-v0.1.4-Source.zip) | Source files for developers and contributors |
-| [Build Information](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/BUILD-INFO.json) | Build metadata and source revision |
-| [SHA-256 Checksums](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/SHA256SUMS.txt) | File integrity verification |
+| File | What to do with it |
+| --- | --- |
+| [Windows application (ZIP)](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/OpenCompanionListener-v0.1.5-Windows-x64.zip) | Extract on the Windows PC you want to control. |
+| [Companion module (TGZ)](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/community-openlistener-0.1.5.tgz) | Import directly into Companion. Leave it compressed. |
+| [Source code (ZIP)](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/OpenCompanionListener-v0.1.5-Source.zip) | For developers. |
+| [Build information](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/BUILD-INFO.json) | Check the source revisions and executable hash. |
+| [SHA-256 checksums](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.5/SHA256SUMS.txt) | Verify both ZIPs, the TGZ and build information. |
 
-### System requirements
+The EXE is unsigned. To check a download, open PowerShell in your download folder and run the following command. Compare the hash with the matching filename in `SHA256SUMS.txt`. Repeat with the TGZ filename. Stop if a hash differs.
 
-**Windows application:**
+```powershell
+Get-FileHash -Algorithm SHA256 .\OpenCompanionListener-v0.1.5-Windows-x64.zip
+```
 
-- Windows 10 or Windows 11
-- 64-bit (x64) computer
-- Network access to your Companion installation
+[Upgrading from v0.1.4?](#upgrade-from-v014) Back up first and keep your existing connection.
 
-**Companion module:**
+## 🚀 First setup
 
-- Bitfocus Companion 4.1 or newer with the Node.js 22 module runtime
-- Support for importing custom module packages
+### 1. Start the Windows listener
 
-**You do not need to install Node.js or npm separately to use the prebuilt Companion module.**
+1. Extract the Windows ZIP into a permanent folder. Run **OpenCompanionListener.exe** as your regular Windows user.
+2. Find the icon near the clock. Check the hidden icons arrow if needed. The listener starts quietly without opening a browser.
+3. Right-click the icon and choose **Open GUI**, or double-click it. You can also open `http://127.0.0.1:17993/` **on this Windows PC**. Closing the browser leaves the listener running. Use the tray menu to restart the listener or exit.
+4. Open **Settings**. **Start with Windows** is optional. Enable it only once the EXE is in its permanent location.
 
-The Windows listener does not require Node.js.
+### 2. Connect the two computers
 
----
+Use **Settings → Network & security**. If everything runs on one PC, the defaults work. For a second computer, use the actual IPv4 addresses of the two devices.
 
-## 🚀 Installation and setup
+| Setting | Same PC | Separate computers |
+| --- | --- | --- |
+| Listener → Listen IP address | `127.0.0.1` | Windows PC's private IPv4 address |
+| Listener → Trusted Companion server IP | `127.0.0.1` | IP of the computer running Companion |
+| Companion → Listener IP address | `127.0.0.1` | Windows PC's private IPv4 address |
+| Port in both places | `17992` | `17992` or the same custom port |
 
-Getting started requires installing the Windows listener and importing its module into Bitfocus Companion.
+Select **Save network settings** after editing. On a network, restrict inbound TCP access to that API port to the Companion host in Windows Firewall. The dashboard port `17993` stays local. Never forward either port to the internet.
 
-### Step 1 — Download and run the Windows listener
+In **Settings → Companion pairing**, copy the pairing key. Treat it as a password. A paired controller can run programs and send input with your Windows account's permissions. Commands are signed but travel over unencrypted HTTP. Use a trusted LAN or private overlay and read [Security](SECURITY.md) before pairing.
 
-1. Download **OpenCompanionListener-v0.1.4-Windows-x64.zip**.
-2. Extract the archive into a permanent folder on your Windows PC.
-3. Run `OpenCompanionListener.exe`.
-4. The listener starts in the Windows system tray.
-5. Right-click the tray icon and select **Open GUI** to access the settings dashboard.
+### 3. Import the module and try a button
 
-You do not need to install additional runtime software for normal use.
+1. Open Companion's web interface on the computer running Companion. Select **Modules → Import module package** and choose `community-openlistener-0.1.5.tgz`. No separate Node.js, npm or developer folder is needed.
+2. In **Connections**, add **Community → Open Companion Listener**. Enter the listener IP and API port from the table, paste the key and save. Wait for the connection to show **OK**.
+3. Add **Send Text** to a spare button. Enter `Hello!` and leave the final Enter off. Focus an empty document on Windows and press the button.
 
-**Tip:** Keep the application in a permanent folder, especially if you want it to start automatically with Windows.
+For more detail, see the [Companion installation guide](docs/COMPANION-INSTALL.md).
 
-### Step 2 — Configure the listener
+## Upgrade from v0.1.4
 
-Open the dashboard and configure:
+1. Export your Companion configuration. Keep a private backup of the full Companion data, the previous EXE and TGZ, and `%LOCALAPPDATA%\OpenCompanionListener\settings.json`. Backups can contain secrets.
+2. Exit the old listener from its tray menu. Extract the new Windows ZIP and run the new EXE under the same Windows account. Check the previous network and pairing settings. If the EXE moved, update **Start with Windows** by switching it off and back on if you used it.
+3. Import the new TGZ under **Modules**. **Keep the existing connection and label.** Select version **0.1.5** for that connection if needed. This preserves the connection used by your saved buttons.
+4. Verify the connection, restart Companion and test a few existing buttons before relying on them. Existing keyboard actions default to Standard. The 38 presets remain optional and no scripts are enabled automatically.
 
-1. **Listen IP address** — the Windows network address on which the listener accepts commands.
-2. **Trusted Companion IP** — the address of the computer running Bitfocus Companion.
-3. **API port** — default: `17992`.
-4. **Pairing key** — the secret used to authenticate commands from Companion.
+## 🎛️ Using the controls
 
-Save your settings.
+### Send Text
 
-Your Windows firewall must allow the Companion computer to reach the configured API port.
+Type or paste multiple lines in the action. You can insert Companion variables using its variable picker. For example, if you have a custom variable called `speaker`, try `Welcome, $(custom:speaker)!`. Companion substitutes the value when you press the button.
 
-**Security reminder:** Never share your pairing key or expose the listener's API to the public Internet.
+The listener sends Unicode to the focused control without using the clipboard. Try `Čakovec, Đurđevac, Šibenik — 123 + €`. Each line break presses Enter. **Press Enter after sending** adds another Enter, which can submit a form or send a chat message. Check focus first.
 
-### Step 3 — Install the Bitfocus Companion module
+If the application inserts suggestions or changes the text, disable its autocomplete and retry. The owner reported successful Unicode and multiline entry in Word, WordCraft and Notepad++ with autocomplete disabled. The entire signed command body is limited to 8,192 UTF-8 bytes after variable expansion and JSON encoding. Split long text across actions.
 
-On the computer running Bitfocus Companion:
+### Keys and shortcuts
 
-1. Download **community-openlistener-0.1.4.tgz**.
-2. Open the Companion web interface.
-3. Navigate to **Modules → Import module package**.
-4. Select the downloaded `.tgz` file.
-5. Import the module.
+Use **Press** for a complete keystroke. To hold a key, put **Hold** on button press and **Release** on button release with the same keys and keyboard mode.
 
-The module includes its required runtime dependencies.
+- **Shortcut builder (Recommended)** lets you check Ctrl, Shift, Alt or Windows and choose a key. For Ctrl+Shift+S, check Ctrl and Shift and select S.
+- **Manual entry (Advanced)** accepts key names joined by `+`, such as `CTRL+C`, `CTRL+SHIFT+S` or `ALT+TAB`. Use names like `LBRACKET` and `NUMPAD_ENTER` for special keys.
+- **Standard (Recommended)** sends Windows virtual keys. Start here for existing shortcuts.
+- **Physical key position (Advanced)** uses US keyboard positions. On a Croatian layout, the US Y position between T and U can produce Z. The US left bracket is the key immediately to the right of P. Generic modifiers use the left position. Use Standard for Pause and Numpad Separator.
 
-**No command-line setup, separate Node.js installation, or developer folder is necessary.**
+Physical mode leaves the Windows layout unchanged. **InDesign and UEFN shortcuts still depended on the active layout in owner testing.** Test the exact shortcut in your application. For text entry, use Send Text.
 
-### Step 4 — Connect Companion to the Windows listener
+### Releasing held inputs
 
-Inside Bitfocus Companion:
+Use **Release all held inputs** on the Windows dashboard or add the action to a Companion button. If Companion is offline, use the dashboard. The listener tracks its own held keys and mouse buttons. Shortcuts that share a modifier keep it down until the last matching release.
 
-1. Add a new **Open Companion Listener** connection.
-2. Enter the IP address of your Windows computer.
-3. Enter the API port configured in the listener (default `17992`).
-4. Enter the listener's pairing key.
-5. Save the connection.
+Cleanup also runs after a confirmed disconnect, session replacement, endpoint or pairing change, listener restart or graceful exit. Network loss can take 20 seconds to confirm. Windows restrictions, unavailable device notifications, simultaneous physical input or forced termination can prevent recovery. Check **Activity** for remaining inputs and retry if necessary.
 
-Once the connection is established, Companion can send commands to the Windows listener.
+### Mouse, programs and presets
 
-### Step 5 — Create your first button
+Click, hold or release the left, right or middle mouse button, move the pointer, or scroll horizontally or vertically by 1–20 steps. Use **Reverse** to change direction. Num Lock has its own action. Other actions open applications, files, folders, web addresses, Windows Settings and Control Panel pages.
 
-1. Open a button page in Companion.
-2. Select an empty button.
-3. Add an **Open Companion Listener** action.
-4. Choose an action, such as a keyboard shortcut.
-5. Configure the required options.
-6. Press the button to test it.
+Under **Presets**, choose the connection and drag any of the 38 buttons onto your own pages. Categories cover Windows, Chrome, Editing, Mouse and Settings. Keyboard presets act on the focused window.
 
-You can also explore the **38 included optional presets** for ready-made button configurations.
+## Automations
 
-**That's it! Your Windows computer can now receive commands from Bitfocus Companion.**
+On the Windows PC open **Open GUI → Automations → Add script**. Enter a trusted, full local path, such as `C:\Scripts\Example.ps1`, and optional arguments. Select **Enabled** and choose when the file should run. Each trigger has its own **0–300 second delay**. Type a value or tap or hold **−** and **+**. A disabled trigger keeps its delay.
 
-For additional setup information, see the [Companion Installation Guide](https://github.com/ninoleto/OpenCompanionListener/blob/main/docs/COMPANION-INSTALL.md).
+| Trigger | When it runs |
+| --- | --- |
+| Listener startup | When the listener process starts, even if Companion is offline. A tray restart of the API does not repeat it. |
+| First Companion connection | Once on the first authenticated status check after the listener starts. |
+| Reconnection | When the controller starts a new session, including a quick disable and re-enable, or returns after a confirmed network interruption. |
 
----
+Regular checks do not repeat scripts. After 20 seconds without a valid check, the listener cancels pending connection runs. A replacement session cancels the previous session's pending runs and starts the reconnection delay. A pending startup run takes priority. A first connection within 20 seconds of startup dispatch also shares that run.
 
-## ✅ Testing and verification
+- **Save automations** applies the list. Saving changes to an entry or removing it cancels its pending run. Already running processes continue.
+- **Discard changes** restores the last saved entries without running a file or writing settings. Network settings have their own Save and Discard controls. Each section keeps its own draft. Failed saves leave edits in the tab.
+- **Run now** starts the current entry immediately without saving, even if disabled. Confirm the file and arguments first. Check **Activity** by filename. Process start or exit alone cannot confirm the script's downstream result.
 
-Open Companion Listener has been tested in a real Windows and Bitfocus Companion environment.
+EXE files run directly, BAT through cmd.exe, PS1 through PowerShell 7 in its standard installation or Windows PowerShell, and AHK through the installed Open association. Execution policies apply. BAT arguments can contain shell commands. Use only files and arguments you trust.
 
-### Confirmed functional tests
+**Prevent overlapping execution** tracks the process launched for that entry during this listener session. A launcher may exit early, detach another process or return no process handle. External scripts handle their own feedback updates.
 
-- Windows executable starts successfully
-- System tray integration works
-- Local configuration dashboard works
-- Companion module imports through the Companion interface
-- Existing Companion connection settings can be retained
-- Companion successfully connects to the Windows listener
-- Tested keyboard, mouse, and application-control buttons work
-- Windows executable and dashboard display the approved application branding
+## Troubleshooting and rollback
 
-### Automated verification
+| Problem | Try this |
+| --- | --- |
+| No window appeared | Check the tray and hidden icons. Open the dashboard on the listener PC. |
+| Import fails or an older module loads | Import the original TGZ, check the selected version and look for a duplicate developer copy. See [module troubleshooting](docs/COMPANION-INSTALL.md#import-and-connection-problems). |
+| Connection fails | Check both IPs, API port, firewall, pairing key and clocks. After rotating the key, update the Companion connection. |
+| Input is missing or goes to the wrong place | Focus a normal, unlocked Windows application. Windows can block input to elevated or protected windows. Disable autocomplete for text tests. |
+| Script did not run | Check Enabled, trigger, delay, saved state, file association, interpreter and Activity. Test a trusted file with Run now. |
 
-Development and release verification included:
+To roll back, exit the listener and restore the previous EXE and matching settings backup. Restore the prior Companion module and matching configuration backup together. Verify the connection and existing buttons before returning to use. See [rollback details](docs/COMPANION-INSTALL.md#rollback).
 
-- Go automated tests, including race checks
-- Go static analysis (`go vet`)
-- Companion module automated tests
-- Windows executable build verification
-- Embedded Windows icon resource checks
-- Companion module package validation
-- Release archive integrity checks
-- Reproducible release builds
-- SHA-256 checksum verification
+## 🛠️ Project and support
 
-**Testing does not guarantee that every configuration, action, or operating environment will work without issues.**
+[Report an issue](https://github.com/ninoleto/OpenCompanionListener/issues) with versions and steps to reproduce. Remove keys, private addresses and sensitive text. For security reports, follow [SECURITY.md](SECURITY.md).
 
-Not all 38 presets or every possible Windows configuration have been individually tested.
+- [Changelog](CHANGELOG.md) · [Validation and limitations](docs/VALIDATION-v0.1.5.md) · [Smoke checklist](SMOKE_TEST.md)
+- [Development](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Release guide](docs/RELEASING.md)
+- [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Agent instructions](AGENTS.md) · [Development handoff](HANDOFF.md)
 
-Full verification details:
+### 🤖 AI-assisted development
 
-**[Open Companion Listener v0.1.4 Validation Report](https://github.com/ninoleto/OpenCompanionListener/blob/main/docs/VALIDATION-v0.1.4.md)**
-
----
-
-## 🔒 Security and limitations
-
-Open Companion Listener is intended for **trusted local networks and private network overlays**.
-
-It is not designed to be exposed directly to the public Internet.
-
-### Important security information
-
-- Commands use **HMAC-SHA256 authentication**.
-- Communication is **not encrypted** by the listener itself.
-- Keep the listener and Companion on a trusted private network.
-- Restrict Windows firewall access to your trusted Companion host.
-- Never expose the listener API or dashboard to the public Internet.
-- Never share or publish your pairing key.
-- Run the listener under a normal Windows user account, not as Administrator.
-- Treat paired Companion hosts as trusted devices.
-
-**A paired Companion host can request actions with the permissions of the Windows desktop user, including launching applications and scripts.**
-
-### Windows limitations
-
-Windows security and desktop behavior still apply.
-
-For example:
-
-- Keyboard shortcuts affect the application currently receiving input.
-- Windows UAC prompts and protected desktop sessions may prevent simulated input.
-- Some applications handle simulated keyboard or mouse input differently.
-- Successfully requesting that Windows launch a program does not guarantee that the program completed its task.
-
-### Unsigned executable
-
-Open Companion Listener is currently distributed without a commercial code-signing certificate.
-
-Windows may display a security warning when launching the application.
-
-Download only from the official project repository and verify the published checksum.
-
-Read the complete [Security Documentation](https://github.com/ninoleto/OpenCompanionListener/blob/v0.1.4/SECURITY.md) for additional details.
-
----
-
-## 🔍 Verify your download
-
-Each release file is accompanied by a published SHA-256 checksum.
-
-You can use these checksums to verify that downloaded files match the official release artifacts.
-
-1. Download [SHA256SUMS.txt](https://github.com/ninoleto/OpenCompanionListener/releases/download/v0.1.4/SHA256SUMS.txt).
-2. Open PowerShell in the folder containing your downloaded file.
-3. Run:
-
-   ```powershell
-   Get-FileHash -Algorithm SHA256 ".\OpenCompanionListener-v0.1.4-Windows-x64.zip"
-   ```
-
-4. Compare the result with the matching entry in `SHA256SUMS.txt`.
-
-The verified v0.1.4 release artifacts were built from source commit:
-
-`30be74c8841594d67a4aaf49ee5cc4f6db36c827`
-
-The source code, release documentation, and validation records are publicly available on GitHub.
-
----
-
-## 🛠️ Open source and development
-
-Open Companion Listener is **free and open-source software released under the MIT License**.
-
-You are welcome to:
-
-- Use it for personal or professional projects
-- Inspect and study the source code
-- Modify it to suit your needs
-- Contribute improvements and bug fixes
-- Fork the project and develop your own version
-- Redistribute it under the terms of the MIT License
-
-The goal is simple: **make useful desktop automation tools available to everyone, without mandatory subscriptions or unnecessary restrictions.**
-
-### 🤖 AI-assisted development — Yes, this is vibe-coded!
-
-**Open Companion Listener is a vibe-coded project, developed with extensive assistance from ChatGPT and OpenAI Codex.**
-
-The project was conceived, directed, tested, and maintained by a human creator, with AI-assisted tools used to write, modify, debug, and document the software.
-
-This project is an example of how an individual can use modern AI tools to develop useful applications without relying on a traditional software development team.
-
-We're open about how this software was created.
-
-**AI-generated code is not automatically correct, secure, or reliable.**
-
-AI-assisted development can introduce bugs, unexpected behavior, and security vulnerabilities. For that reason, the project includes automated tests, practical testing, and release verification.
-
-However, no amount of testing can guarantee that software is completely free of defects.
-
-The complete source code is available for public inspection, and feedback from experienced developers, security researchers, and other AI-assisted creators is welcome.
-
-**Vibe-coded. Human-directed. Tested in the real world. Free and open source.**
-
-### 🤝 Contributing and reporting issues
-
-Found a bug? Have an idea for improvement? Want to contribute?
-
-You're welcome to participate.
-
-- **[GitHub Repository](https://github.com/ninoleto/OpenCompanionListener)**
-- **[Developer Documentation](https://github.com/ninoleto/OpenCompanionListener/blob/v0.1.4/docs/DEVELOPMENT.md)**
-- **[Report a Bug or Suggest a Feature](https://github.com/ninoleto/OpenCompanionListener/issues)**
-
-When reporting a problem, please include:
-
-- Your Windows version
-- Your Bitfocus Companion version
-- Your Open Companion Listener version
-- A short description of the problem
-- Steps to reproduce it
-
-**Never include pairing keys, passwords, private IP configuration details, or other sensitive information in public reports.**
-
----
-
-## ❤️ Free software, built to be shared
-
-Open Companion Listener exists because controlling your own computer shouldn't require an expensive subscription.
-
-If you find it useful, feel free to share it, improve it, contribute to its development, or build something new from its source code.
-
-**No subscriptions. No cloud dependency. No paid feature unlocks.**
-
-Just a practical tool for controlling your Windows desktop through Bitfocus Companion.
-
----
-
-### Open Companion Listener v0.1.4 (public release)
+Open Companion Listener is a human-directed, vibe-coded project developed with extensive assistance from ChatGPT and OpenAI Codex. The creator directs development, tests the software and maintains the project. AI tools help write, debug and document it. Review, testing and bug reports remain important.
 
 **Free. Local. Open source. AI-assisted.**
-
-[**Download Open Companion Listener**](https://github.com/ninoleto/OpenCompanionListener/releases/tag/v0.1.4) | [Source Code](https://github.com/ninoleto/OpenCompanionListener) | [Report an Issue](https://github.com/ninoleto/OpenCompanionListener/issues)
-
-**MIT Licensed — Made with ChatGPT, OpenAI Codex, and a lot of real-world testing.**

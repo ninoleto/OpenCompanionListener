@@ -1,5 +1,15 @@
 # Development handoff — Open Companion Listener
 
+## 2026-12-26 — v0.1.5 documentation and local release preparation
+
+- Branch `feature/v0.1.5` from `dea8cf8`. Owner completed manual testing of the latest dashboard build and approved preparation only. No individual results added for that round. Preserve published v0.1.4, all earlier history, the current installation and private configuration.
+- Revised README, GitHub release Markdown, changelog, contributor and agent instructions, issue example, security, notices, installation, architecture, development, release and validation guides, smoke records and the current-install pointer on the historical ZORIN guide. The original audits remain intact. Reviewed bundled HELP and preserved its exact bytes. Expanded autocomplete, upgrade, discard, recovery and layout instructions in the guides. No listener or module sources changed.
+- `tools/package_release.py` now supports `--approved-builds` for the tested EXE and TGZ. It checks component source inventories and original metadata and records both source commits separately from the documentation commit. See [v0.1.5 verification](docs/VALIDATION-v0.1.5.md). The approved files passed. Altered listener source, bundled HELP, EXE and TGZ were individually rejected.
+- Local regression PASS for Go race (34 top-level and 20 subtests), vet with CGO on and off, Node 34/34, installed-base manifest, both importer regressions, package validator and isolated Chrome. All 11 existing external documentation URLs returned HTTP 200. Internal and planned tag/download paths were checked locally. Source scan found no accidental credentials, settings, personal paths or private artifacts. The sandbox denied a temporary test directory during negative packaging checks and the authorized isolated rerun passed.
+- The working listener owns the dashboard port, so there was no new executable smoke launch. No production changes, new antivirus result, remote CI, tag, upload, publish or independent public install. Risks include unsigned Windows code, desktop-user authority, plain HTTP, layout dependence and best-effort release. Restore matching v0.1.4 files and backups to roll back.
+- Single next safe action at this snapshot is to verify the local package set against both approved inputs.
+
+
 ## 2026-12-26 — verified dashboard test artifacts
 
 - Branch `feature/v0.1.5`, packaged source `9735b7e`. This follow-up only records verification in HANDOFF.md. See below for owner PASS, scope, tests, limitations and rollback. No publication or deployment.

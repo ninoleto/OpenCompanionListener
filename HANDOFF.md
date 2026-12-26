@@ -1,5 +1,13 @@
 # Development handoff — Open Companion Listener
 
+## 2026-12-26 — verified dashboard test artifacts
+
+- Branch `feature/v0.1.5`, packaged source `9735b7e`. This follow-up only records verification in HANDOFF.md. See below for owner PASS, scope, tests, limitations and rollback. No publication or deployment.
+- `dist/test-v0.1.5-dashboard/` contains the extracted Windows x64 GUI EXE, Windows and source candidate ZIPs, BUILD-INFO.json, SHA256SUMS.txt and the unchanged TGZ. All four checksums, both ZIP CRCs, source and metadata hashes, embedded dashboard, version and icon passed. EXE SHA-256 `a9d3ab1ce2917a97f5fb87f1aa76f9562fffe53aca99f1d88587c59507dc7d14` matches BUILD-INFO.
+- Existing TGZ reused without rebuilding. Byte comparison, explicit directory headers, manifest, bundled payload and notices passed. SHA-256 `936821185104c0aa144a6359ea6a739a0e3deaed5198ce02f25acd50562f7d8e`.
+- Single next safe action is an isolated Windows touchscreen smoke test of both sections, including save failure, discard and hold cancellation. No new module import is required for the preceding input safety build.
+
+
 ## 2026-12-26 — v0.1.5 dashboard usability
 
 - Local `feature/v0.1.5` from `e6789b7`. Owner confirmed PASS for automatic mouse button release on listener exit and the automation unsaved-change warning on the previous build.

@@ -59,6 +59,10 @@ type pendingScript struct {
 
 // Protected by app.settingsMu. A timer must still own its slot when it fires.
 type automationState struct {
+	// Keep the latest accepted session and sequence across timeout, even
+	// when falling back to an older module with empty health checks.
+	latest       healthCheck
+	identified   bool
 	seen         bool
 	deadline     time.Time
 	expiry       *time.Timer
@@ -83,7 +87,27 @@ func (a *app) disconnectLocked() {
 	}
 }
 
-func (a *app) heartbeat(c Config) {
+type healthCheck struct {
+	SessionID string `json:"session_id"`
+	StartedMS int64  `json:"started_ms"`
+	Sequence  uint64 `json:"sequence"`
+}
+
+var sessionID = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+func parseHealthCheck(body []byte, signedSecond int64) (healthCheck, bool) {
+	var check healthCheck
+	if len(body) == 0 {
+		return check, true
+	}
+	if json.Unmarshal(body, &check) != nil || !sessionID.MatchString(check.SessionID) ||
+		check.StartedMS <= 0 || check.StartedMS/1000 > signedSecond || check.Sequence == 0 {
+		return healthCheck{}, false
+	}
+	return check, true
+}
+
+func (a *app) heartbeat(c Config, check healthCheck) {
 	a.settingsMu.Lock()
 	defer a.settingsMu.Unlock()
 	// Ignore requests authenticated against superseded settings.
@@ -92,7 +116,31 @@ func (a *app) heartbeat(c Config) {
 	}
 	st := &a.automationState
 	now := time.Now()
-	if !now.Before(st.deadline) {
+	expired := !now.Before(st.deadline)
+	changed := false
+	if check.SessionID != "" {
+		// The controller clock orders initializations, including an unseen
+		// older session whose first request arrived after a newer session.
+		if check.SessionID == st.latest.SessionID {
+			if check.StartedMS != st.latest.StartedMS || check.Sequence <= st.latest.Sequence {
+				return
+			}
+		} else {
+			if check.StartedMS <= st.latest.StartedMS {
+				return
+			}
+			changed = true
+		}
+		st.latest = check
+		st.identified = true
+	} else {
+		// A delayed legacy request must not extend an identified session.
+		if st.identified && !expired {
+			return
+		}
+		st.identified = false
+	}
+	if expired || changed {
 		a.disconnectLocked()
 		for _, s := range a.config.Automations {
 			if (!st.seen && s.First) || (st.seen && s.Reconnect) {

@@ -26,7 +26,7 @@ The Companion module is independent of any other listener/module. It can run on 
 ## Protocol
 
 Requests:
-- `GET /v1/status` (empty body), returns JSON with `ok`, `version`, `platform` when paired.
+- `GET /v1/status` (signed session JSON or empty legacy body), returns JSON with `ok`, `version`, `platform` when paired.
 - `POST /v1/command` (UTF-8 JSON), returns `{"ok":true}` when the listener's action function returns no error. **This does not guarantee a spawned application fully initialized.**
 - Both endpoints require the same signed authentication headers and a matching trusted TCP peer IP.
 
@@ -45,7 +45,7 @@ NONCE
 HEX_SHA256(raw_request_body_bytes)
 ```
 
-Compute `hex(HMAC_SHA256(pairing_key_bytes, UTF8(payload)))`, where the pairing key is exactly 32 raw bytes represented as 64 hexadecimal characters in settings. `GET` hashes an empty byte body. The server checks the source IP, method, request size (maximum 8192 bytes), signature in constant time, timestamp validity, and nonce uniqueness. Replay entries are retained for two minutes and survive settings saves and in-process restarts. Full process exit clears them; this is not persistent replay protection.
+Compute `hex(HMAC_SHA256(pairing_key_bytes, UTF8(payload)))`, where the pairing key is exactly 32 raw bytes represented as 64 hexadecimal characters in settings. For status, hash the exact JSON request body, or zero bytes for a legacy check. The server checks the source IP, method, request size (maximum 8192 bytes), signature in constant time, timestamp validity, and nonce uniqueness. Replay entries are retained for two minutes and survive settings saves and in-process restarts. Full process exit clears them; this is not persistent replay protection.
 
 This is **HTTP without TLS**. The signature is not encryption. Only deploy on a trusted LAN or private overlay with firewall access restricted to the Companion host.
 
@@ -92,7 +92,13 @@ All commands are JSON with a `type` field. Only listed fields are accepted (unre
 
 ### Automations
 
-Only local dashboard POSTs to `/ui/automations` (replace list) and `/ui/automations/test` (one draft) accept automation definitions. Settings are persisted before activation. Empty or absent lists disable automatic execution. No new remote endpoint or polling. The listener claims the dashboard port before scheduling startup. Only authenticated GET status requests renew a 20-second deadline. One controller session is tracked across sockets. Changing the endpoint, trusted peer or pairing key invalidates the session. Expiry cancels connection timers, with a second deadline check at dispatch. See [operator behavior](../README.md#automations) for deduplication and process limits.
+Only local dashboard POSTs to `/ui/automations` (replace list) and `/ui/automations/test` (one draft) accept automation definitions. Settings are persisted before activation. Empty or absent lists disable automatic execution. No new remote endpoint or polling. The listener claims the dashboard port before scheduling startup. Only authenticated GET status requests renew a 20-second deadline. One controller session is tracked across sockets.
+
+The new module sends a JSON body on the existing GET with explicit Content-Length. Its `session_id` is 16 random bytes encoded as lowercase hex. `started_ms` is the module initialization time in Unix milliseconds. `sequence` starts at 1 and increases for each check. All three are covered by the existing body digest and HMAC. The listener accepts empty bodies from older modules. Use a direct connection since proxies may drop GET bodies.
+
+Companion 5.1.3 build 10036 queues a stop on disable and a new module initialization on enable (Instance/Controller.ts and Instance/ProcessManager.ts). Initialization creates the identity even for an existing connection. A settings update retains it. The first accepted check in the listener process uses the first-connection trigger. A different ID with a strictly newer start time immediately cancels old connection timers and schedules reconnect triggers once. Startup timers remain independent. Within a session only increasing sequences renew the deadline. The latest accepted identity and sequence survive timeout in memory. An empty legacy check cannot renew an active identified session. Controller time must advance between initializations. Tied or older start times are ignored to prevent oscillation.
+
+Changing the endpoint, trusted peer or pairing key invalidates the session. Expiry cancels connection timers, with a second deadline check at dispatch. See [operator behavior](../README.md#automations) for deduplication and process limits.
 
 ## Companion module design
 

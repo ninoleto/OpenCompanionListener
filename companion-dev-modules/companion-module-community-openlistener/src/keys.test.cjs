@@ -23,6 +23,6 @@ test('dropdown IDs are unique and labels are meaningful', () => {
   const ids = singleKeyChoices.map(c => c.id)
   assert.equal(new Set(ids).size, ids.length)
   for (const choice of singleKeyChoices) {
-    assert.ok(typeof choice.label === 'string' && choice.label.length > 4)
+    assert.ok(typeof choice.label === 'string' && choice.label.trim().length > 0 && !choice.label.includes(' — '))
   }
 })

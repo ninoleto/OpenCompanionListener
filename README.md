@@ -8,13 +8,13 @@ Enter multiple lines and Companion variables in **Send Text**. Companion expands
 
 ### Keyboard mode
 
-Existing single-key and shortcut buttons continue to use **Standard** Windows virtual keys. Choose **Physical** to send scan codes for US keyboard positions. For example, US Y is the position between T and U, which can type Z on a Croatian layout. The US left bracket is the key immediately right of P. Choose the same mode for Hold and Release. Generic modifiers use the left position. Pause and Numpad Separator require Standard. Application support varies.
+Single-key and shortcut actions default to **Standard (Recommended)** for Windows virtual keys. Use **Shortcut builder (Recommended)** for modifiers and a single key or **Manual entry (Advanced)** for existing combinations. Choose **Physical key position (Advanced)** to send scan codes for US keyboard positions. For example, US Y is the position between T and U, which can type Z on a Croatian layout. The US left bracket is the key immediately right of P. Choose the same mode for Hold and Release. Generic modifiers use the left position. Pause and Numpad Separator require Standard. The active layout still affects InDesign and UEFN shortcuts. The listener leaves your Windows layout unchanged.
 
 ### Automations
 
 Open **Tray → Open GUI → Automations → Add script**. Enter a trusted absolute local drive path and optional Windows arguments. Choose triggers, a 0–300 second delay and overlap protection. Enable the entry and save. Entries start disabled. **Test** runs the current entry immediately, even before saving or enabling it. Check Activity by script ID.
 
-- Startup means a new listener process. A tray API restart does not repeat it. The first signed status check marks the first connection. After 20 seconds without a valid check, delayed connection runs are cancelled and the next check counts as a reconnection. Rapid interruptions within that window can go undetected.
+- Startup means a new listener process. A tray API restart does not repeat it. The first signed status check marks the first connection. After 20 seconds without a valid check, delayed connection runs are cancelled and the next check counts as a reconnection. With the matching v0.1.5 module, disabling and re-enabling a connection starts a new signed session. Its first check counts as a reconnection even within 20 seconds. This cancels pending connection runs from the previous session and starts the configured reconnect delay. Ordinary checks and settings updates keep the same session. Older modules rely on the timeout alone.
 - A pending startup run covers an overlapping connection. A first connection within 20 seconds after startup dispatch also shares that run. Saving changes cancels pending runs for edited or removed entries. Running processes continue.
 - EXE runs directly, BAT through cmd.exe, PS1 through PowerShell 7 in its standard installation or Windows PowerShell, and AHK through its installed Open association. Execution policies apply. Quote arguments as required by the interpreter. BAT arguments can contain shell commands.
 - Overlap prevention tracks the launched process per entry in this listener session. Detached children, launchers that exit early and associations without a process handle can outlive tracking. Scripts handle their own feedback. A process exit code cannot confirm an external task succeeded.
@@ -419,27 +419,7 @@ Just a practical tool for controlling your Windows desktop through Bitfocus Comp
 
 ---
 
-### Open Companion Listener v0.1.5 (local development)
-
-The public downloads and release evidence below are for **v0.1.4**. To test v0.1.5, use the matching local Windows x64 candidate and import `community-openlistener-0.1.5.tgz` directly into an isolated Companion profile. See the [smoke checklist](SMOKE_TEST.md).
-
-### Send Text
-
-Enter multiple lines and Companion variables in **Send Text**. Companion expands variables when the button runs. Windows sends Unicode, including ČćĐšž, digits, symbols and emoji, to the focused control without using the clipboard. Each line break presses Enter. The optional final Enter is off by default. Some controls submit on Enter or ignore injected input. The complete JSON request must fit in 8192 UTF-8 bytes. Text stays out of listener and module logs but is visible to the receiving app and travels over unencrypted HTTP. Keep secrets out of button definitions.
-
-### Keyboard mode
-
-Existing single-key and shortcut buttons continue to use **Standard** Windows virtual keys. Choose **Physical** to send scan codes for US keyboard positions. For example, US Y is the position between T and U, which can type Z on a Croatian layout. The US left bracket is the key immediately right of P. Choose the same mode for Hold and Release. Generic modifiers use the left position. Pause and Numpad Separator require Standard. Application support varies.
-
-### Automations
-
-Open **Tray → Open GUI → Automations → Add script**. Enter a trusted absolute local drive path and optional Windows arguments. Choose triggers, a 0–300 second delay and overlap protection. Enable the entry and save. Entries start disabled. **Test** runs the current entry immediately, even before saving or enabling it. Check Activity by script ID.
-
-- Startup means a new listener process. A tray API restart does not repeat it. The first signed status check marks the first connection. After 20 seconds without a valid check, delayed connection runs are cancelled and the next check counts as a reconnection. Rapid interruptions within that window can go undetected.
-- A pending startup run covers an overlapping connection. A first connection within 20 seconds after startup dispatch also shares that run. Saving changes cancels pending runs for edited or removed entries. Running processes continue.
-- EXE runs directly, BAT through cmd.exe, PS1 through PowerShell 7 in its standard installation or Windows PowerShell, and AHK through its installed Open association. Execution policies apply. Quote arguments as required by the interpreter. BAT arguments can contain shell commands.
-- Overlap prevention tracks the launched process per entry in this listener session. Detached children, launchers that exit early and associations without a process handle can outlive tracking. Scripts handle their own feedback. A process exit code cannot confirm an external task succeeded.
-
+### Open Companion Listener v0.1.4 (public release)
 
 **Free. Local. Open source. AI-assisted.**
 

@@ -11,6 +11,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -147,7 +148,13 @@ func (a *app) authHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	if r.URL.Path == "/v1/status" {
-		a.heartbeat(c)
+		signedSecond, _ := strconv.ParseInt(r.Header.Get("X-OCL-Timestamp"), 10, 64)
+		check, ok := parseHealthCheck(body, signedSecond)
+		if !ok {
+			http.Error(w, "invalid status session", http.StatusBadRequest)
+			return
+		}
+		a.heartbeat(c, check)
 		_, _ = io.WriteString(w, `{"ok":true,"version":"0.1.5","platform":"windows"}`)
 		return
 	}

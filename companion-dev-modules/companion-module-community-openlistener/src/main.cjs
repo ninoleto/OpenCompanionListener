@@ -1,5 +1,6 @@
 'use strict'
 const { InstanceBase, InstanceStatus, runEntrypoint } = require('@companion-module/base')
+const { randomBytes } = require('node:crypto')
 const { request } = require('./transport.cjs')
 const { singleKeyChoices } = require('./keys.cjs')
 const { windowsSettingsChoices, controlPanelChoices } = require('./windows-tools.cjs')
@@ -10,6 +11,9 @@ class OpenListener extends InstanceBase {
   constructor(internal) { super(internal); this.config = {}; this.key = ''; this.monitor = null; this.online = false }
 
   async init(config, _firstInit, secrets) {
+    // Companion creates a fresh module on enable. Ordinary settings edits
+    // restart the monitor without creating another connection session.
+    this.session = { session_id: randomBytes(16).toString('hex'), started_ms: Date.now(), sequence: 0 }
     this.setActionDefinitions(this.actions())
     this.setPresetDefinitions(presets)
     await this.configUpdated(config, secrets)
@@ -33,7 +37,9 @@ class OpenListener extends InstanceBase {
   }
   async ping() {
     try {
-      await request(this.config, this.key, 'GET', '/v1/status')
+      // The existing request signature covers the serialized status body.
+      this.session.sequence++
+      await request(this.config, this.key, 'GET', '/v1/status', this.session)
       if (!this.online) { this.online = true; this.updateStatus(InstanceStatus.Ok) }
     } catch (err) {
       if (this.online) this.log('warn', `Listener connection lost: ${err.message}`)
@@ -77,9 +83,10 @@ class OpenListener extends InstanceBase {
     }
     const keyboardMode = {
       type:'dropdown', id:'keyboardMode', label:'Keyboard mode', default:'standard',
+      tooltip:'Standard sends Windows virtual keys. Physical uses US physical key positions. Application behaviour depends on the active layout.',
       choices:[
-        {id:'standard',label:'Standard — Windows virtual keys'},
-        {id:'physical',label:'Physical — US key positions (output depends on active layout)'}
+        {id:'standard',label:'Standard (Recommended)'},
+        {id:'physical',label:'Physical key position (Advanced)'}
       ]
     }
     const sendKeys = (type, keys, options) => this.send(options.keyboardMode === 'physical'
@@ -107,12 +114,12 @@ class OpenListener extends InstanceBase {
     const comboOptions = [
       keyboardMode,
       {type:'dropdown',id:'mode',label:'Shortcut configuration',default:'builder',choices:[
-        {id:'builder',label:'Checkbox + key dropdown'}, {id:'advanced',label:'Advanced / existing shortcut text'}]},
+        {id:'builder',label:'Shortcut builder (Recommended)'}, {id:'advanced',label:'Manual entry (Advanced)'}]},
       ...[['ctrl','Ctrl'],['shift','Shift'],['alt','Alt'],['win','Windows']].map(([id,label]) => ({
         type:'checkbox',id,label,default:false,isVisibleExpression:'$(options:mode) == "builder"'
       })),
       {type:'dropdown',id:'key',label:'Key',default:'F23',choices:singleKeyChoices,isVisibleExpression:'$(options:mode) == "builder"'},
-      {type:'textinput',id:'keys',label:'Advanced shortcut',default:'',isVisibleExpression:'$(options:mode) == "advanced"'}
+      {type:'textinput',id:'keys',label:'Manual shortcut',default:'',isVisibleExpression:'$(options:mode) == "advanced"'}
     ]
     for(const [id,name] of [['hotkey','Press keyboard shortcut'],['key_down','Hold keyboard shortcut'],['key_up','Release keyboard shortcut']]){
       actions[id]={name,options:comboOptions,callback: async ev=>{

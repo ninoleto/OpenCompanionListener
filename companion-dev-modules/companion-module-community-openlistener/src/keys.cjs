@@ -29,12 +29,12 @@ const groups = [
     ['LWIN','Left Windows'],['RWIN','Right Windows']
   ]],
   ['Letters', Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', letter => [letter, letter])],
-  ['Number row', Array.from('0123456789', digit => [digit, `Digit ${digit} (number row)`])],
-  ['Punctuation (US positions in Physical mode)', [
-    ['SEMICOLON','Semicolon'],['EQUALS','Equals / Plus key'],
-    ['COMMA','Comma'],['MINUS','Minus'],['PERIOD','Period'],['SLASH','Slash'],
-    ['BACKTICK','Backtick'],['LBRACKET','Left bracket ['],['BACKSLASH','Backslash'],
-    ['RBRACKET','Right bracket ]'],['APOSTROPHE','Apostrophe']
+  ['Number row', Array.from('0123456789', digit => [digit, `Digit ${digit}`])],
+  ['Punctuation', [
+    ['SEMICOLON','Semicolon ;'],['EQUALS','Equals = / Plus +'],
+    ['COMMA','Comma ,'],['MINUS','Minus -'],['PERIOD','Period .'],['SLASH','Slash /'],
+    ['BACKTICK','Backtick `'],['LBRACKET','Left bracket ['],['BACKSLASH','Backslash \\'],
+    ['RBRACKET','Right bracket ]'],['APOSTROPHE',"Apostrophe '"]
   ]],
   ['Media', [
     ['VOLUMEUP','Volume Up'],['VOLUMEDOWN','Volume Down'],['VOLUMEMUTE','Volume Mute'],
@@ -45,8 +45,8 @@ const groups = [
   ]]
 ]
 
-const singleKeyChoices = Object.freeze(groups.flatMap(([group, keys]) =>
-  keys.map(([id, label]) => ({ id, label: `${label} — ${group}` }))
+const singleKeyChoices = Object.freeze(groups.flatMap(([, keys]) =>
+  keys.map(([id, label]) => ({ id, label }))
 ))
 
 module.exports = { singleKeyChoices }

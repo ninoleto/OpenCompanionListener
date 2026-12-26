@@ -3,6 +3,9 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
 	"net/http/httptest"
 	"reflect"
 	"strings"
@@ -162,5 +165,115 @@ func TestAutomationBoundaries(t *testing.T) {
 	}
 	if a.config.Automations != nil {
 		t.Fatal("automations enabled by default")
+	}
+}
+
+func TestSessionTransitions(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := securityApp(t)
+		a.config.Automations = []automation{
+			{ID: "first", Enabled: true, First: true},
+			{ID: "stale", Enabled: true, First: true, Delay: 5},
+			{ID: "again", Enabled: true, Reconnect: true, Delay: 4},
+		}
+		runs := make(chan string, 10)
+		a.automationState.launch = func(s automation) (func() error, error) {
+			runs <- s.ID
+			return func() error { return nil }, nil
+		}
+		expect := func(want string) {
+			t.Helper()
+			synctest.Wait()
+			got := ""
+			for len(runs) > 0 {
+				got += <-runs
+			}
+			if got != want {
+				t.Fatalf("expected %q, got %q", want, got)
+			}
+		}
+		ping := func(check healthCheck) {
+			t.Helper()
+			body, _ := json.Marshal(check)
+			w := httptest.NewRecorder()
+			a.authHandler(w, signedRequest(t, a.config.Secret, "GET", "/v1/status", "127.0.0.1:6000", body))
+			if w.Code != 200 {
+				t.Fatal(w.Code)
+			}
+		}
+		first := healthCheck{strings.Repeat("a", 32), time.Now().UnixMilli(), 1}
+		ping(first)
+		expect("first")
+		time.Sleep(2 * time.Second)
+		second := healthCheck{strings.Repeat("b", 32), time.Now().UnixMilli(), 1}
+		ping(second)
+		time.Sleep(2 * time.Second)
+		second.Sequence = 3
+		ping(second)
+		readDeadline := func() time.Time {
+			a.settingsMu.Lock()
+			defer a.settingsMu.Unlock()
+			return a.automationState.deadline
+		}
+		deadline := readDeadline()
+		first.Sequence = 8
+		time.Sleep(time.Second)
+		ping(first)                                                        // retired session with a higher sequence
+		ping(healthCheck{strings.Repeat("c", 32), first.StartedMS + 1, 1}) // late, previously unseen session
+		ping(second)                                                       // duplicate with a fresh nonce
+		second.Sequence = 2
+		ping(second)                      // reordered
+		statusCode(t, a, a.config.Secret) // old module arriving late
+		if readDeadline() != deadline {
+			t.Fatal("stale check renewed session")
+		}
+		expect("") // old first-connection delay was cancelled
+		time.Sleep(time.Second)
+		expect("again") // delay measured from original second-session check
+		time.Sleep(healthTimeout)
+		ping(first)
+		ping(second)
+		time.Sleep(5 * time.Second)
+		expect("") // timeout did not erase ordering
+		second.Sequence = 4
+		ping(second)
+		time.Sleep(time.Second)
+		third := healthCheck{strings.Repeat("d", 32), time.Now().UnixMilli(), 1}
+		ping(third)
+		time.Sleep(3 * time.Second)
+		expect("") // pending second-session reconnect cancelled
+		time.Sleep(time.Second)
+		expect("again")
+		time.Sleep(healthTimeout)
+		third.Sequence++
+		ping(third)
+		time.Sleep(4 * time.Second)
+		expect("again") // same session after network loss
+		time.Sleep(healthTimeout)
+		statusCode(t, a, a.config.Secret)
+		statusCode(t, a, a.config.Secret)
+		time.Sleep(4 * time.Second)
+		expect("again") // legacy fallback
+	})
+}
+
+func TestSessionAuthentication(t *testing.T) {
+	a := securityApp(t)
+	check := healthCheck{strings.Repeat("1", 32), time.Now().UnixMilli(), 1}
+	body, _ := json.Marshal(check)
+	req := signedRequest(t, a.config.Secret, "GET", "/v1/status", "127.0.0.1:6000", body)
+	req.Body = io.NopCloser(bytes.NewReader(bytes.Replace(body, []byte(check.SessionID), bytes.Repeat([]byte("2"), 32), 1)))
+	w := httptest.NewRecorder()
+	a.authHandler(w, req)
+	if w.Code != 401 || a.automationState.seen {
+		t.Fatal("unsigned session change accepted")
+	}
+	for _, bad := range []healthCheck{{}, {"bad", 1, 1}, {check.SessionID, check.StartedMS, 0}, {check.SessionID, check.StartedMS + 60000, 1}} {
+		body, _ = json.Marshal(bad)
+		w = httptest.NewRecorder()
+		a.authHandler(w, signedRequest(t, a.config.Secret, "GET", "/v1/status", "127.0.0.1:6000", body))
+		if w.Code != 400 || a.automationState.seen {
+			t.Fatal("malformed status changed session")
+		}
 	}
 }

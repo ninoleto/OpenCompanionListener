@@ -9,9 +9,13 @@ from pathlib import Path, PurePosixPath
 import tarfile
 
 
-def inspect_package(data, version):
+def _read_package(data, version, *, check_layout):
     files = {}
     seen = set()
+    directories = []
+    first_is_root = False
+    prefix = ''
+    manifest_data = None
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
         for member in archive:
             name = member.name.rstrip('/')
@@ -20,16 +24,33 @@ def inspect_package(data, version):
                     or ':' in name or not path.parts or path.parts[0] != 'pkg'
                     or name in seen or not (member.isfile() or member.isdir())):
                 raise ValueError(f'Unsafe or duplicate archive member: {name}')
+            if not seen:
+                first_is_root = member.isdir() and name == 'pkg'
             seen.add(name)
+            if member.isdir():
+                # Companion 5.1.3 extractManifestFromTar derives the prefix
+                # from the first directory encountered while streaming.
+                if not directories:
+                    prefix = name + '/'
+                directories.append(name)
             if member.isfile():
                 if member.size > 5_000_000:
                     raise ValueError(f'Unexpectedly large package file: {name}')
                 files[name] = archive.extractfile(member).read()
+                if name == prefix + 'companion/manifest.json':
+                    manifest_data = files[name]
+    if check_layout:
+        if manifest_data is None:
+            raise ValueError('Companion importer: missing manifest')
+        if directories != ['pkg', 'pkg/companion']:
+            raise ValueError('Expected explicit pkg/ and pkg/companion/ directories')
+        if not first_is_root:
+            raise ValueError('First entry must be pkg/ directory')
     expected = {'pkg/main.js', 'pkg/package.json', 'pkg/companion/manifest.json',
                 'pkg/companion/HELP.md', 'pkg/LICENSE', 'pkg/COMPANION-BASE-LICENSE.txt'}
     if set(files) != expected:
         raise ValueError(f'Unexpected package contents: missing={expected - files.keys()}, extra={files.keys() - expected}')
-    manifest = json.loads(files['pkg/companion/manifest.json'])
+    manifest = json.loads(manifest_data if check_layout else files['pkg/companion/manifest.json'])
     package = json.loads(files['pkg/package.json'])
     if manifest['id'] != 'community-openlistener' or manifest['version'] != version or package['version'] != version:
         raise ValueError('Package identity/version mismatch')
@@ -47,13 +68,24 @@ def inspect_package(data, version):
     return files
 
 
+def inspect_package(data, version):
+    return _read_package(data, version, check_layout=True)
+
+
 def normalize_package(data, version):
     # Only archive metadata changes; every payload byte comes from the official
     # companion-module-build output. This makes clean builds comparable.
-    files = inspect_package(data, version)
+    files = _read_package(data, version, check_layout=False)
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode='w', format=tarfile.USTAR_FORMAT) as archive:
-        for name, content in sorted(files.items()):
+        for directory in ('pkg/', 'pkg/companion/'):
+            entry = tarfile.TarInfo(directory)
+            entry.type = tarfile.DIRTYPE
+            entry.mode = 0o755
+            archive.addfile(entry)
+        # Match the working module builder's root-first order.
+        for name in sorted(files, key=lambda n: (n.count('/'), n)):
+            content = files[name]
             entry = tarfile.TarInfo(name)
             entry.mode = 0o644
             entry.size = len(content)

@@ -1,5 +1,16 @@
 # Development handoff — Open Companion Listener
 
+## 2026-12-26 — v0.1.5 keyboard menus and rapid reconnects
+
+- Local `feature/v0.1.5`, based on `95b2c0c` plus the corrected TGZ tooling. The source commit with this entry is the new package input. Remains unpublished.
+- Owner testing on the earlier corrected package confirmed Companion 5.1.3 import and settings retention, Croatian and English Send Text, Unicode and multiline in Word, WordCraft and Notepad++ with autocomplete disabled, physical key positions, external AHK feedback updating all 11 variables and long-disconnect automation. InDesign and UEFN remained layout-dependent. Short 2–3 second disable/enable cycles missed reconnects under timeout-only detection.
+- Updated module main/keys, listener status handler and automation state, their tests, bundled help, README, architecture, smoke checklist and changelog. Included the prior explicit-directory packaging fix and regression tests. No action IDs, presets, migrations, keyboard execution, layout settings, dashboard or external scripts changed.
+- Checked the local Companion 5.1.3 build 10036 source map at revision 93ea3fa61c. Instance/Controller.ts queues null on disable and requests a restart on enable. Instance/ProcessManager.ts stops the previous child and initializes its replacement. The pinned base forwards init, destroy and configUpdated separately. Generate the ID at every init and keep it through configUpdated.
+- Existing HMAC covers the new status JSON. One controller is assumed. The listener orders sessions by controller start milliseconds and checks by sequence, retaining both across timeouts. Older or tied start times are ignored. Direct HTTP must preserve GET bodies. Empty legacy checks still work. No extra polling. Existing desktop authority and unencrypted HTTP risks persist.
+- Windows x64 Go race 25 top-level tests and 20 subtests passed including disposable process tests. Both session tests passed 20 repeated race runs after synchronizing a deadline read in the test. Both vet modes, GUI build, Node 33/33, manifest validation, two packaging regressions and diff check passed. Live updated GUI import and short reconnects pending. Restore the earlier corrected pair and matching test settings for rollback. Production untouched.
+- Single next safe action at this snapshot is to build the clean local test pair and verify its archives.
+
+
 ## 2026-12-26 — local v0.1.5 packages verified
 
 - Branch `feature/v0.1.5`, source `82ecda56aa6d57ac907db674d83a05f9fe20dd76`. This follow-up only records evidence in HANDOFF.md. See the snapshot below for changes, risks, validation and rollback.

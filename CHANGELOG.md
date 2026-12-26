@@ -2,6 +2,10 @@
 
 ## 0.1.5 — unreleased
 
+- Simplify keyboard choices and tooltips while retaining saved IDs, defaults and execution modes.
+- Recognize quick Companion restarts through signed session checks. Cancel superseded delays and ignore stale sessions and duplicate checks.
+- Preserve explicit pkg/ and pkg/companion/ directory entries for Companion 5.1.3 imports.
+
 - Add multiline Send Text with Companion variable expansion, native Unicode input and optional Enter.
 - Add opt-in US physical scan codes to all six keyboard builders. Existing buttons retain Standard behavior.
 - Add local dashboard automations with startup, first signed status and reconnect triggers, independent delays, overlap protection and manual testing.

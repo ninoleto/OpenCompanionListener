@@ -1,6 +1,14 @@
 # Smoke test — Windows + Companion
 
+## v0.1.5 owner testing before the session update
+
+The corrected TGZ imported successfully in Companion 5.1.3 and retained existing connection settings. Send Text worked on Croatian and English layouts. Unicode and multiline text worked in Word, WordCraft and Notepad++ with autocomplete disabled. Physical mode reproduced key positions. InDesign and UEFN remained layout-dependent. The external AHK feedback script updated all 11 variables. Longer disconnections triggered automation. A 2–3 second disable/enable cycle did not, prompting the session update.
+
 ## v0.1.5 candidate — isolated Windows VM and copied Companion profile only
+
+- [ ] Verify recommended defaults, tooltips, punctuation symbols, saved Standard/Physical settings and manual shortcut options on press, hold and release.
+- [ ] Enable first connection and reconnect triggers on separate disposable scripts. Connect once, then disable for 2–3 seconds and re-enable. Expect one reconnect after the configured delay and no repeated launches over the next minute.
+- [ ] Re-enable twice during a 15-second delay. Expect just the latest run. Repeat with a network interruption longer than 20 seconds and with a legacy empty-body module to verify timeout recovery.
 
 - [ ] Import the local TGZ directly, select 0.1.5, verify saved connections, Standard buttons, presets, tray, branding and pairing.
 - [ ] In a scratch editor with a clipboard sentinel, send two lines with a changing Companion variable, ČćĐšž, emoji, symbols and numbers on US and Croatian layouts. Toggle final Enter, check clipboard and both logs.

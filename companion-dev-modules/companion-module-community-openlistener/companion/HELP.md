@@ -15,9 +15,9 @@ Requires Companion 4.1+ with API 1.13/node22 support. Install `community-openlis
 
 **Send Text** expands Companion variables at execution. It sends Unicode without changing the clipboard. Line breaks press Enter, and the optional final Enter adds one more. Keep the full JSON under the 8192-byte limit. Text is excluded from module and listener logs but travels in clear HTTP. Check focus first.
 
-Keyboard mode defaults to **Standard**. **Physical** sends US key positions. US Y can produce Z on a Croatian keyboard. Use matching modes for Hold and Release. Pause and Numpad Separator need Standard. Some applications ignore injected input.
+Keyboard mode defaults to **Standard (Recommended)**. Use **Shortcut builder (Recommended)** for common combinations or **Manual entry (Advanced)** for custom combinations. **Physical key position (Advanced)** sends US key positions. US Y can produce Z on a Croatian keyboard. Use matching modes for Hold and Release. Pause and Numpad Separator need Standard. InDesign and UEFN shortcuts still depend on the active layout. Some applications ignore injected input.
 
-Configure optional local scripts from **Windows dashboard → Automations**. Only authenticated status checks trigger connection events. External scripts manage their own feedback.
+Configure optional local scripts from **Windows dashboard → Automations**. Only authenticated status checks trigger connection events. With the matching listener, re-enabling a connection creates a new session and starts the reconnect delay immediately. Network interruptions still use a 20-second timeout. External scripts manage their own feedback.
 
 Keyboard Press/Hold/Release shortcut actions use Ctrl/Shift/Alt/Windows checkboxes plus a key dropdown. Advanced shortcut text is supported for uncommon combinations. Single Key actions include F1–F24, numpad and navigation keys. Num Lock is a separate state action.
 

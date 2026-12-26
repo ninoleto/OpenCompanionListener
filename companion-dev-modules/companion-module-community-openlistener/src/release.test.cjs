@@ -138,3 +138,63 @@ test('all six key actions preserve old payloads and opt in to physical mode',asy
     }
   }
 })
+
+test('keyboard menus share recommended defaults and short descriptions',()=>{
+  const {actions}=fixture()
+  for (const id of ['single_key','single_key_down','single_key_up','hotkey','key_down','key_up']){
+    const option=name=>actions[id].options.find(o=>o.id===name)
+    const keyboard=option('keyboardMode')
+    assert.deepEqual(keyboard.choices.map(c=>c.label),['Standard (Recommended)','Physical key position (Advanced)'])
+    assert.match(keyboard.tooltip,/Standard.*US physical key positions.*active layout/)
+    if(!id.startsWith('single_')){
+      assert.equal(option('mode').default,'builder')
+      assert.deepEqual(option('mode').choices.map(c=>c.label),['Shortcut builder (Recommended)','Manual entry (Advanced)'])
+    }
+  }
+})
+
+test('init, settings update and disable/enable use signed, ordered sessions without extra checks',async t=>{
+  const {makeHeaders}=require('./transport.cjs')
+  const key='ab'.repeat(32)
+  const checks=[]
+  const server=require('node:http').createServer(async(req,res)=>{
+    const chunks=[]
+    for await(const chunk of req)chunks.push(chunk)
+    const body=Buffer.concat(chunks)
+    const h=req.headers
+    assert.equal(req.method,'GET')
+    assert.equal(req.url,'/v1/status')
+    const signed=makeHeaders(key,req.method,req.url,body,h['x-ocl-timestamp'],h['x-ocl-nonce'])
+    assert.equal(h['x-ocl-signature'],signed['X-OCL-Signature'])
+    checks.push(JSON.parse(body))
+    res.end('{"ok":true}')
+  })
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>{server.closeAllConnections();server.close()})
+  const config={host:'127.0.0.1',port:server.address().port}
+  const secrets={pairing_key:key}
+  async function enable(){
+    const app=new Class()
+    app.setActionDefinitions=app.setPresetDefinitions=app.updateStatus=()=>{}
+    t.after(()=>app.destroy())
+    const ping=app.ping.bind(app)
+    app.ping=()=>app.pending=ping()
+    await app.init(config,false,secrets)
+    await app.pending
+    return app
+  }
+  const first=await enable()
+  await first.ping()
+  await first.configUpdated(config,secrets)
+  await first.pending
+  await first.destroy()
+  assert.equal(first.monitor,null)
+  await new Promise(resolve=>setTimeout(resolve,5))
+  const second=await enable()
+  await second.destroy()
+  assert.deepEqual(checks.map(check=>check.sequence),[1,2,3,1])
+  assert.match(checks[0].session_id,/^[0-9a-f]{32}$/)
+  assert.deepEqual(checks[2],{...checks[0],sequence:3})
+  assert.notEqual(checks[0].session_id,checks[3].session_id)
+  assert.ok(checks[0].started_ms<checks[3].started_ms)
+})

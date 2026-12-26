@@ -21,4 +21,12 @@ The final `BUILD-INFO.json` identifies the source snapshot for both ZIPs as `sou
 - **Packaging safeguards.** The original pair passed identity checks. Test copies with a changed EXE, TGZ, listener source or bundled HELP were each rejected. The Companion importer determines its path prefix from an explicit directory. The approved TGZ starts with `pkg/` and `pkg/companion/` and exposes `pkg/companion/manifest.json`. Its bundled runtime, help and license files passed the package validator.
 - **Scope.** The existing listener occupied the dashboard port during preparation. The optional executable smoke tool was not launched against it. Simulated input, browser automation and owner reports do not establish exhaustive hardware, Windows, preset, interpreter or rollback coverage. No new antivirus result, remote CI run, independent public download or post-publication installation is claimed. Historical security scans belong to their original artifacts.
 
+## Release package checks
+
+The preparation run from `4d18560` passed before the final evidence update. Both ZIPs passed CRC checks and matched the full committed source inventory plus build information and, for Windows only, the approved EXE. The x64 GUI header, dashboard, icon, component versions, all six TGZ file hashes and raw directory headers matched. Streaming prefix removal found `companion/manifest.json`. All four checksum entries passed. The approved EXE and TGZ were compared as whole files.
+
+The review found no accidental credentials, private settings, personal paths, external scripts, logs or generated development directories in the release inputs. The 64-character hexadecimal strings in documentation were reviewed as artifact hashes. Local Markdown targets and anchors resolved, and 11 existing external URLs returned HTTP 200. Checks on v0.1.5 release and tag links used the intended filenames and source paths. Public availability can only be verified after publication.
+
+The intended tag target is the final release `BUILD-INFO.json` field `sourceCommit`, which includes this evidence update. Keep the final checksum list with those artifacts. Never substitute a preparation ZIP with different documentation or build metadata.
+
 Preserve [v0.1.4 verification](VALIDATION-v0.1.4.md) and the [v0.1.3 audit](AUDIT-v0.1.3.md) as historical records. For rollback, restore the previous files and their matching private settings and Companion backups.

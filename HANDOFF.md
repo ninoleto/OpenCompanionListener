@@ -1,5 +1,13 @@
 # Development handoff — Open Companion Listener
 
+## 2026-12-26 — v0.1.5 local release snapshot
+
+- Branch `feature/v0.1.5`, following preparation commit `4d18560`. This evidence update to HANDOFF.md and docs/VALIDATION-v0.1.5.md is the intended tag source. Its exact ID is recorded in `dist/release-v0.1.5/BUILD-INFO.json` as `sourceCommit`. Preserve this commit and the tested binary inputs. The five release files and repeat-build procedure are listed in docs/RELEASING.md.
+- Preparation package PASS. All four checksums, both ZIP CRCs and exact inventories, versions, embedded dashboard, licensed icon, Windows GUI x64 and TGZ manifest lookup passed. Both binaries matched byte-for-byte, with EXE SHA-256 `a9d3ab1ce2917a97f5fb87f1aa76f9562fffe53aca99f1d88587c59507dc7d14` from `9735b7e` and TGZ SHA-256 `936821185104c0aa144a6359ea6a739a0e3deaed5198ce02f25acd50562f7d8e` from `e99557d`. No rebuild. The previous v0.1.4 local release checksums and tag target remain intact.
+- Existing external links passed. Planned v0.1.5 URLs were checked against paths only. No private artifacts found. Earlier regression results, remaining desktop coverage limits, security and rollback notes follow. No change to production, GitHub or tags. Preparation approval does not authorize publication.
+- **Single next safe action after final local verification** is to await explicit owner authorization before any remote operation or tag creation.
+
+
 ## 2026-12-26 — v0.1.5 documentation and local release preparation
 
 - Branch `feature/v0.1.5` from `dea8cf8`. Owner completed manual testing of the latest dashboard build and approved preparation only. No individual results added for that round. Preserve published v0.1.4, all earlier history, the current installation and private configuration.

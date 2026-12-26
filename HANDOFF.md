@@ -1,5 +1,14 @@
 # Development handoff — Open Companion Listener
 
+## 2026-12-26 — session candidate verified locally
+
+- Branch `feature/v0.1.5`, packaged commit `15f5bfc`. This follow-up updates HANDOFF.md only. Changes, owner results, risks and rollback are detailed below. No production install, push, tag or publication.
+- Isolated Node-to-Go race integration passed. A mocked Companion host initialized the actual source module, repeated a signed status check, destroyed the module, waited 2.2 seconds and enabled a new instance against a temporary Go loopback server. Exactly one first and one reconnect callback fired, with no external scripts.
+- `dist/test-v0.1.5-sessions/` contains the Windows GUI x64 EXE extracted from the candidate ZIP, bundled TGZ, Windows and source ZIPs, BUILD-INFO.json and SHA256SUMS.txt. All four checksums, both ZIP CRCs, source hashes, embedded UI/icon/version, raw leading pkg/ and pkg/companion/ directory headers, manifest discovery, all six payload hashes and compiled session/menu markers passed. The upstream base license warning persists with the separately supplied license verified.
+- EXE SHA-256 `11f073cd6c4f8310c31821cdf5953f9328a4c48b9d0c69154fe2a9f4214a7e28`. TGZ SHA-256 `ea103b47922fc1a97f79a71ed43b678ca39bdff179a5676116d7af02414ddaee`.
+- **Single next safe action** is to import this exact candidate in an isolated Companion 5.1.3 profile and run the updated SMOKE_TEST.md checklist against the matching test EXE. The live menu and rapid reconnect checks remain unverified.
+
+
 ## 2026-12-26 — v0.1.5 keyboard menus and rapid reconnects
 
 - Local `feature/v0.1.5`, based on `95b2c0c` plus the corrected TGZ tooling. The source commit with this entry is the new package input. Remains unpublished.

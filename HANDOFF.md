@@ -1,5 +1,13 @@
 # Development handoff — Open Companion Listener
 
+## 2026-12-26 — local input safety candidate
+
+- Branch `feature/v0.1.5`, packaged source `e99557d`. Only this handoff changed afterward. Changes, owner PASS for earlier rapid reconnects, validation limits, risks and rollback are recorded below.
+- Local candidate in `dist/test-v0.1.5-input-safety/`. Clean build passed. Both ZIP CRCs and source inventories, all four checksums, BUILD-INFO copies, x64 GUI subsystem, embedded dashboard, version and icon passed. The extracted EXE matches BUILD-INFO SHA-256 `988d9ff31351a7823a97ad968f44d83f61f60b5a3c5e08c307da6234a2d5355c`.
+- TGZ SHA-256 `936821185104c0aa144a6359ea6a739a0e3deaed5198ce02f25acd50562f7d8e`. Explicit leading pkg/ and pkg/companion/ directory headers, manifest, bundled code, all six payload hashes, release action and help markers verified. Both layout regression tests passed. The upstream license warning remains covered by the verified included notice.
+- No live deployment, publication, push or tag. **Single next safe action** is to run the updated SMOKE_TEST.md checklist in an isolated Windows VM with the matching Companion 5.1.3 test profile, especially real physical takeover, interruption and exit.
+
+
 ## 2026-12-26 — v0.1.5 usability and input safety
 
 - Local `feature/v0.1.5` from `55dc8e1`. Owner confirmed rapid reconnection PASS on the prior session build. Previously one delay controlled all triggers and releases were untracked. Source commit containing this entry is the new package input.

@@ -1,8 +1,8 @@
-# Open Companion Listener 0.1.4
+# Open Companion Listener 0.1.5
 
 Free, open-source desktop control for Windows via Bitfocus Companion.
 
-Requires Companion 4.1+ with API 1.13/node22 support. Install `community-openlistener-0.1.4.tgz` through **Modules → Import module package**. Companion supplies the runtime; no separate Node.js or npm installation is needed. Export your configuration before upgrading and keep the existing connection and buttons.
+Requires Companion 4.1+ with API 1.13/node22 support. Install `community-openlistener-0.1.5.tgz` through **Modules → Import module package**. Companion supplies the runtime; no separate Node.js or npm installation is needed. Export your configuration before upgrading and keep the existing connection and buttons.
 
 1. Install and run the Windows x64 listener on the controlled PC. It starts in the system tray without opening its dashboard.
 2. Right-click tray icon → **Open GUI**; configure the Windows Listen IP and Trusted Companion server IP. API default port is `17992`.
@@ -12,6 +12,12 @@ Requires Companion 4.1+ with API 1.13/node22 support. Install `community-openlis
 6. Optional ready-made buttons are available in **Presets → Open Companion Listener**. Drag them to any surface button.
 
 ## Actions
+
+**Send Text** expands Companion variables at execution. It sends Unicode without changing the clipboard. Line breaks press Enter, and the optional final Enter adds one more. Keep the full JSON under the 8192-byte limit. Text is excluded from module and listener logs but travels in clear HTTP. Check focus first.
+
+Keyboard mode defaults to **Standard**. **Physical** sends US key positions. US Y can produce Z on a Croatian keyboard. Use matching modes for Hold and Release. Pause and Numpad Separator need Standard. Some applications ignore injected input.
+
+Configure optional local scripts from **Windows dashboard → Automations**. Only authenticated status checks trigger connection events. External scripts manage their own feedback.
 
 Keyboard Press/Hold/Release shortcut actions use Ctrl/Shift/Alt/Windows checkboxes plus a key dropdown. Advanced shortcut text is supported for uncommon combinations. Single Key actions include F1–F24, numpad and navigation keys. Num Lock is a separate state action.
 

@@ -1,4 +1,4 @@
-# Architecture and protocol (v0.1.4; wire format unchanged)
+# Architecture and protocol (v0.1.5 development)
 
 ## Components and boundaries
 
@@ -55,6 +55,8 @@ All commands are JSON with a `type` field. Only listed fields are accepted (unre
 
 ```json
 {"type":"hotkey","keys":"CTRL+SHIFT+F23"}
+{"type":"hotkey","keys":"CTRL+LBRACKET","keyboard_mode":"physical"}
+{"type":"send_text","text":"Čakovec\n123 + 🙂","enter":false}
 {"type":"key_down","keys":"CTRL+F13"}
 {"type":"key_up","keys":"CTRL+F13"}
 {"type":"num_lock","mode":"off"}
@@ -67,6 +69,8 @@ All commands are JSON with a `type` field. Only listed fields are accepted (unre
 {"type":"open_file","path":"C:\\Windows\\notepad.exe","args":""}
 ```
 
+- `send_text` accepts nonempty Unicode text without NUL. The module resolves Companion variables and checks the serialized byte limit. The listener batches UTF-16 down/up pairs with KEYEVENTF_UNICODE and uses Return for CRLF, LF, CR and optional trailing Enter. No clipboard access.
+- `keyboard_mode` on hotkey/key_down/key_up defaults to standard and is omitted on legacy requests. Physical uses Set 1 US positions with KEYEVENTF_SCANCODE, zero VK and applicable extended flags. See `listener/physical.go`.
 - Wheel values: integer `-20..-1` or `1..20`; `0` is rejected. One step maps to 120 Windows wheel units.
 - Move values: each signed integer `-10000..10000`.
 - `num_lock` modes: `toggle`, `on`, `off`.
@@ -86,6 +90,10 @@ All commands are JSON with a `type` field. Only listed fields are accepted (unre
 - Settings live at `%LOCALAPPDATA%\OpenCompanionListener\settings.json`. This contains a private pairing key and **must never be committed**.
 - The local UI includes signed-key rotation; rotating requires updating the Companion connection.
 
+### Automations
+
+Only local dashboard POSTs to `/ui/automations` (replace list) and `/ui/automations/test` (one draft) accept automation definitions. Settings are persisted before activation. Empty or absent lists disable automatic execution. No new remote endpoint or polling. The listener claims the dashboard port before scheduling startup. Only authenticated GET status requests renew a 20-second deadline. One controller session is tracked across sockets. Changing the endpoint, trusted peer or pairing key invalidates the session. Expiry cancels connection timers, with a second deadline check at dispatch. See [operator behavior](../README.md#automations) for deduplication and process limits.
+
 ## Companion module design
 
 - `src/main.cjs`: registration of actions, settings, and connection-status checks.
@@ -97,7 +105,7 @@ All commands are JSON with a `type` field. Only listed fields are accepted (unre
 - Release TGZs bundle the runtime dependencies and import through Companion's Modules page. End users do not install Node.js or npm; source builds are documented separately in [DEVELOPMENT.md](DEVELOPMENT.md).
 - Base 1.13.6 is pinned and its transitive dependencies are locked. API 1.13 requires at least Companion 4.1 per the upstream matrix; actual host smoke testing remains required. See [installation](COMPANION-INSTALL.md).
 - HTTP responses are capped at 8192 bytes; aborts/errors reject requests and a 3.5-second overall deadline also bounds continuously streaming peers and socket queueing.
-- Success logs say `OS accepted`: SendInput/ShellExecute acceptance is not evidence that a launched GUI initialized or completed a task. No child-process completion is tracked.
+- Success logs say `OS accepted`: SendInput/ShellExecute acceptance is not evidence that a launched GUI initialized or completed a task. Remote launch commands do not track completion. Local automations separately report process start and exit when a handle is available.
 
 ## Future Linux (not implemented)
 

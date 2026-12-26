@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5 — unreleased
+
+- Add multiline Send Text with Companion variable expansion, native Unicode input and optional Enter.
+- Add opt-in US physical scan codes to all six keyboard builders. Existing buttons retain Standard behavior.
+- Add local dashboard automations with startup, first signed status and reconnect triggers, independent delays, overlap protection and manual testing.
+
 ## 0.1.4 — 2026-11-12
 
 - Distribute a bundled Companion TGZ for **Modules → Import module package**; ordinary users no longer need Node.js, npm or a development-module folder.

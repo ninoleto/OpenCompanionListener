@@ -4,7 +4,7 @@
   "name": "Open Companion Listener",
   "shortname": "OpenListener",
   "description": "Send keyboard and mouse commands to a Windows PC and open applications, files and URLs",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "license": "MIT",
   "maintainers": [
     {

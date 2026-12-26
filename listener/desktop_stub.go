@@ -9,6 +9,7 @@ import (
 	"os"
 )
 
+func launchScript(automation) (func() error, error) { return nil, errors.New("Windows only") }
 func executeDesktop(c Command) error {
 	return errors.New("desktop input supported only on Windows")
 }

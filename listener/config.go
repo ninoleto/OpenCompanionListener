@@ -13,10 +13,11 @@ import (
 )
 
 type Config struct {
-	ListenIP  string `json:"listen_ip"`
-	Port      int    `json:"port"`
-	TrustedIP string `json:"trusted_ip"`
-	Secret    string `json:"secret"`
+	Automations []automation `json:"automations,omitempty"`
+	ListenIP    string       `json:"listen_ip"`
+	Port        int          `json:"port"`
+	TrustedIP   string       `json:"trusted_ip"`
+	Secret      string       `json:"secret"`
 }
 
 func newConfig() (Config, error) {
@@ -36,7 +37,7 @@ func validateConfig(c Config) error {
 	if _, err := hex.DecodeString(c.Secret); err != nil || len(c.Secret) != 64 {
 		return errors.New("invalid pairing key")
 	}
-	return nil
+	return validateScripts(c.Automations)
 }
 func configPath() string {
 	base := os.Getenv("LOCALAPPDATA")

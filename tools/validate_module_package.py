@@ -70,7 +70,7 @@ def normalize_package(data, version):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('package', type=Path)
-    parser.add_argument('--version', default='0.1.4')
+    parser.add_argument('--version', default='0.1.5')
     args = parser.parse_args()
     data = args.package.read_bytes()
     files = inspect_package(data, args.version)

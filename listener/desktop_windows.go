@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 )
 
@@ -41,28 +42,64 @@ const (
 	mouseHWheel     = 0x1000
 	keyExtended     = 0x0001
 	keyUp           = 0x0002
+	keyUnicode      = 4
+	keyScanCode     = 8
 )
 
 func putInput(in winInput) error {
-	if unsafe.Sizeof(in) != 40 {
+	return putInputs([]winInput{in})
+}
+func putInputs(inputs []winInput) error {
+	if len(inputs) == 0 {
+		return nil
+	}
+	if unsafe.Sizeof(inputs[0]) != 40 {
 		return errors.New("unsupported architecture (expected amd64)")
 	}
-	r, _, err := sendInput.Call(1, uintptr(unsafe.Pointer(&in)), uintptr(unsafe.Sizeof(in)))
-	if r != 1 {
+	r, _, err := sendInput.Call(uintptr(len(inputs)), uintptr(unsafe.Pointer(&inputs[0])), unsafe.Sizeof(inputs[0]))
+	if r != uintptr(len(inputs)) {
 		return fmt.Errorf("SendInput failed: %v", err)
 	}
 	return nil
 }
 func sendKey(key keyDef, up bool) error {
+	return putInput(keyInput(key, up))
+}
+func keyInput(key keyDef, up bool) winInput {
+
 	var flags uint32
+	if key.VK == 0 {
+		flags |= keyScanCode
+	}
 	if key.Extended {
 		flags |= keyExtended
 	}
 	if up {
 		flags |= keyUp
 	}
-	in := winInput{Type: 1, A: uint32(key.VK) | uint32(key.Scan)<<16, B: flags} // A low 16: wVk; B at offset 12: dwFlags
-	return putInput(in)
+	return winInput{Type: 1, A: uint32(key.VK) | uint32(key.Scan)<<16, B: flags} // A low 16: wVk; B at offset 12: dwFlags
+}
+
+// Submit one ordered batch so other input cannot split surrogate pairs.
+// Use real Return strokes for line boundaries and the optional final Enter.
+func textInputs(c Command) []winInput {
+	inputs := make([]winInput, 0, 2*len(c.Text)+2)
+	enter := keyDef{VK: 0x0D}
+	newline := func() { inputs = append(inputs, keyInput(enter, false), keyInput(enter, true)) }
+	for _, u := range utf16.Encode([]rune(strings.ReplaceAll(c.Text, "\r\n", "\n"))) {
+		if u == '\n' || u == '\r' {
+			newline()
+			continue
+		}
+		down := winInput{Type: 1, A: uint32(u) << 16, B: keyUnicode}
+		up := down
+		up.B |= keyUp
+		inputs = append(inputs, down, up)
+	}
+	if c.Enter {
+		newline()
+	}
+	return inputs
 }
 func sendMouse(flags uint32, dx, dy int32, data uint32) error {
 	return putInput(winInput{A: uint32(dx), B: uint32(dy), C: data, D: flags})
@@ -98,6 +135,8 @@ func shellOpen(target, args string) error {
 }
 func executeDesktop(c Command) error {
 	switch c.Type {
+	case "send_text":
+		return putInputs(textInputs(c))
 	case "num_lock":
 		state, _, _ := getKeyState.Call(uintptr(0x90))
 		enabled := state&1 != 0
@@ -117,7 +156,10 @@ func executeDesktop(c Command) error {
 		ks := strings.Split(c.Keys, "+")
 		var codes []keyDef
 		for _, k := range ks {
-			key, _ := keySpec(k)
+			key, ok := inputKey(k, c.KeyboardMode)
+			if !ok {
+				return errors.New("unsupported key")
+			}
 			codes = append(codes, key)
 		}
 		if c.Type == "key_up" {

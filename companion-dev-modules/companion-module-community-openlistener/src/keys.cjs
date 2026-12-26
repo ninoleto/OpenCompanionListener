@@ -14,12 +14,12 @@ const groups = [
     ['NUMPAD_ENTER','Numpad Enter'],['NUMPAD_ADD','Numpad +'],
     ['NUMPAD_SUBTRACT','Numpad -'],['NUMPAD_MULTIPLY','Numpad *'],
     ['NUMPAD_DIVIDE','Numpad /'],['NUMPAD_DECIMAL','Numpad Decimal'],
-    ['NUMPAD_SEPARATOR','Numpad Separator']
+    ['NUMPAD_SEPARATOR','Numpad Separator (Standard only)']
   ]],
   ['Common keys', [
     ['SPACE','Space'],['ENTER','Enter'],['ESC','Escape'],['TAB','Tab'],['BACKSPACE','Backspace'],
     ['CAPSLOCK','Caps Lock'],['SCROLLLOCK','Scroll Lock'],
-    ['PRINTSCREEN','Print Screen'],['PAUSE','Pause / Break'],['APPS','Context Menu']
+    ['PRINTSCREEN','Print Screen'],['PAUSE','Pause / Break (Standard only)'],['APPS','Context Menu']
   ]],
   ['Modifiers', [
     ['SHIFT','Shift'],['CTRL','Ctrl'],['ALT','Alt'],['WIN','Windows'],
@@ -30,11 +30,11 @@ const groups = [
   ]],
   ['Letters', Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', letter => [letter, letter])],
   ['Number row', Array.from('0123456789', digit => [digit, `Digit ${digit} (number row)`])],
-  ['Punctuation (keyboard layout dependent)', [
+  ['Punctuation (US positions in Physical mode)', [
     ['SEMICOLON','Semicolon'],['EQUALS','Equals / Plus key'],
     ['COMMA','Comma'],['MINUS','Minus'],['PERIOD','Period'],['SLASH','Slash'],
-    ['BACKTICK','Backtick'],['LBRACKET','Left bracket'],['BACKSLASH','Backslash'],
-    ['RBRACKET','Right bracket'],['APOSTROPHE','Apostrophe']
+    ['BACKTICK','Backtick'],['LBRACKET','Left bracket ['],['BACKSLASH','Backslash'],
+    ['RBRACKET','Right bracket ]'],['APOSTROPHE','Apostrophe']
   ]],
   ['Media', [
     ['VOLUMEUP','Volume Up'],['VOLUMEDOWN','Volume Down'],['VOLUMEMUTE','Volume Mute'],

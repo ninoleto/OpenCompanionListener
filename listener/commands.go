@@ -9,27 +9,37 @@ import (
 )
 
 type Command struct {
-	Type   string `json:"type"`
-	Keys   string `json:"keys,omitempty"`
-	Button string `json:"button,omitempty"`
-	Steps  int    `json:"steps,omitempty"`
-	Axis   string `json:"axis,omitempty"`
-	DX     int    `json:"dx,omitempty"`
-	DY     int    `json:"dy,omitempty"`
-	URL    string `json:"url,omitempty"`
-	Path   string `json:"path,omitempty"`
-	Args   string `json:"args,omitempty"`
-	Mode   string `json:"mode,omitempty"`
+	KeyboardMode string `json:"keyboard_mode,omitempty"`
+	Text         string `json:"text,omitempty"`
+	Enter        bool   `json:"enter,omitempty"`
+	Type         string `json:"type"`
+	Keys         string `json:"keys,omitempty"`
+	Button       string `json:"button,omitempty"`
+	Steps        int    `json:"steps,omitempty"`
+	Axis         string `json:"axis,omitempty"`
+	DX           int    `json:"dx,omitempty"`
+	DY           int    `json:"dy,omitempty"`
+	URL          string `json:"url,omitempty"`
+	Path         string `json:"path,omitempty"`
+	Args         string `json:"args,omitempty"`
+	Mode         string `json:"mode,omitempty"`
 }
 
 func validateCommand(c Command) error {
 	switch c.Type {
+	case "send_text":
+		if c.Text == "" || !utf8.ValidString(c.Text) || strings.ContainsRune(c.Text, 0) {
+			return errors.New("invalid text")
+		}
 	case "hotkey", "key_down", "key_up":
+		if c.KeyboardMode != "" && c.KeyboardMode != "standard" && c.KeyboardMode != "physical" {
+			return errors.New("invalid keyboard mode")
+		}
 		if len(c.Keys) == 0 || len(c.Keys) > 100 {
 			return errors.New("invalid keys")
 		}
 		for _, k := range strings.Split(c.Keys, "+") {
-			if _, ok := keyCode(strings.TrimSpace(k)); !ok {
+			if _, ok := inputKey(k, c.KeyboardMode); !ok {
 				return fmt.Errorf("unsupported key %q", k)
 			}
 		}

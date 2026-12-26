@@ -1,5 +1,7 @@
 # Install the Companion module
 
+**Local v0.1.5 tests** — Use an isolated profile, the matching Windows candidate and the local `community-openlistener-0.1.5.tgz` without extracting it. Import through Modules and select 0.1.5 on the copied connection. See the [test checklist](../SMOKE_TEST.md). Public instructions below remain for v0.1.4.
+
 Install the bundled v0.1.4 package using the steps below. See [release verification](VALIDATION-v0.1.4.md) for owner-confirmed live testing and its scope.
 
 Use Companion 4.1 or later with the node22 runtime. Companion supplies the runtime and the `.tgz` contains the module's dependencies. End users do not need a terminal, Node.js installation, npm commands or a developer folder.

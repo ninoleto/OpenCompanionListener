@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strconv"
 	"testing"
 	"time"
@@ -96,7 +97,7 @@ func TestConfigRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded != c {
+	if !reflect.DeepEqual(loaded, c) {
 		t.Fatalf("got %+v, want %+v", loaded, c)
 	}
 }

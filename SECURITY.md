@@ -20,6 +20,12 @@ A paired Companion host can send keyboard and mouse input and request that the W
 - Replay entries survive settings saves and tray/API restarts within the same process. They are memory-only: after a full process exit, captured requests still inside the timestamp window can be replayed by an accepted TCP peer. Use a trusted network/private overlay; rotate a compromised key. A request already being authenticated when rotation occurs may complete using its captured settings.
 - Settings updates are serialized and persisted before activation. A failed write or rebind preserves the previous live configuration. File replacement does not promise crash/power-loss durability on every Windows filesystem.
 
+## v0.1.5 development
+
+Send Text does not write text to the clipboard or module/listener logs. Companion stores action definitions, and the HTTP body contains expanded text. Verify window focus before sending. Avoid sensitive values.
+
+Automation settings and Test are confined to the protected loopback dashboard. A paired controller can trigger enabled connection scripts through authenticated status checks. Only configure trusted local files and arguments. Protect the script directories and settings file against modification. Paths and arguments persist in plain text and may appear in process listings. BAT arguments use cmd.exe syntax. Review interpreters and associations before enabling unattended runs.
+
 ## Reporting vulnerabilities
 
 Please use **GitHub's private security-advisory reporting** for this repository if enabled. Otherwise contact the maintainer privately through an established channel before filing public reproduction details. Do not include real credentials, pairing keys, or personal data in reports. There is no guaranteed response-time SLA.

@@ -91,3 +91,50 @@ test('module registers presets after action definitions and registers upgrade mi
   await inst.init({},false,{})
   assert.deepEqual(ordered,['actions','presets','config'])
 })
+
+test('Send Text expands variables at execution and preserves Unicode, whitespace and Enter choice',async()=>{
+  const {actions,calls}=fixture()
+  const action=actions.send_text
+  assert.ok(action.options[0].multiline && action.options[0].useVariables)
+  const context={parseVariablesInString:async text=>text.replace('$(test:city)','Đakovo')}
+  const text='  $(test:city)\nČćžŠ 123 + % {} 🙂  '
+  for (const enter of [undefined,true]) {
+    await action.callback({options:{text,enter}},context)
+    assert.deepEqual(calls.at(-1),{type:'send_text',text:'  Đakovo\nČćžŠ 123 + % {} 🙂  ',enter:!!enter})
+  }
+  for(const text of ['','\0','ć'.repeat(4096)]) await assert.rejects(action.callback({options:{text}},context))
+  assert.equal(calls.length,2)
+})
+
+test('Send Text redacts variable errors and listener error bodies',async()=>{
+  const app=new Class()
+  const logs=[]
+  app.log=(...args)=>logs.push(args)
+  const action=app.actions().send_text
+  const ev={options:{text:'sensitive sample'}}
+  await assert.rejects(action.callback(ev,{parseVariablesInString:async()=>{throw Error(ev.options.text)}}),/^Error: Send Text variable expansion failed$/)
+  const server=require('node:http').createServer((req,res)=>{res.writeHead(400);res.end(ev.options.text)})
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  try {
+    app.config={host:'127.0.0.1',port:server.address().port}
+    app.key='00'.repeat(32)
+    await assert.rejects(action.callback(ev,{parseVariablesInString:async s=>s}),/^Error: Send Text failed\./)
+    assert.ok(!JSON.stringify(logs).includes(ev.options.text))
+  } finally {server.close()}
+})
+
+test('all six key actions preserve old payloads and opt in to physical mode',async()=>{
+  const {actions,calls}=fixture()
+  for (const [i,type] of ['hotkey','key_down','key_up'].entries()){
+    for (const id of [type,['single_key','single_key_down','single_key_up'][i]]){
+      const action=actions[id]
+      assert.equal(action.options.find(o=>o.id==='keyboardMode').default,'standard')
+      const options={key:'LBRACKET',ctrl:true}
+      const keys=id===type?'CTRL+LBRACKET':'LBRACKET'
+      await action.callback({options})
+      assert.deepEqual(calls.at(-1),{type,keys})
+      await action.callback({options:{...options,keyboardMode:'physical'}})
+      assert.deepEqual(calls.at(-1),{type,keys,keyboard_mode:'physical'})
+    }
+  }
+})

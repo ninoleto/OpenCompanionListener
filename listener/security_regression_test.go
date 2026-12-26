@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sync"
 	"testing"
 	"time"
@@ -83,7 +84,7 @@ func TestDashboardAuthorityAndReadProtection(t *testing.T) {
 	r.Header.Set("X-OCL-Local-UI", "1")
 	w := httptest.NewRecorder()
 	a.uiHandler(w, r)
-	if w.Code != 403 || a.config != old {
+	if w.Code != 403 || !reflect.DeepEqual(a.config, old) {
 		t.Fatal("foreign authority mutated settings")
 	}
 	for _, path := range []string{"/", "/icon.png"} {
@@ -150,11 +151,11 @@ func TestRotationPersistenceFailureKeepsOldKey(t *testing.T) {
 	if w.Code != 500 {
 		t.Fatalf("expected failed write: %d", w.Code)
 	}
-	if a.config != old || statusCode(t, a, old.Secret) != 200 {
+	if !reflect.DeepEqual(a.config, old) || statusCode(t, a, old.Secret) != 200 {
 		t.Fatal("failed rotation invalidated active key; redacted")
 	}
 	disk, err := loadConfig(originalPath)
-	if err != nil || disk != old {
+	if err != nil || !reflect.DeepEqual(disk, old) {
 		t.Fatal("persisted configuration changed")
 	}
 }
@@ -165,7 +166,7 @@ func TestSuccessfulRotationPersistsAndRevokesOldKey(t *testing.T) {
 		t.Fatalf("rotation: %d", w.Code)
 	}
 	disk, err := loadConfig(a.configFile)
-	if err != nil || disk != a.config || disk.Secret == old {
+	if err != nil || !reflect.DeepEqual(disk, a.config) || disk.Secret == old {
 		t.Fatal("rotation not persisted; redacted")
 	}
 	if statusCode(t, a, old) != 401 || statusCode(t, a, disk.Secret) != 200 {
@@ -192,7 +193,7 @@ func TestFailedNetworkSaveLeavesListenerAndConfig(t *testing.T) {
 	if w := localPost(a, "/ui/save", candidate); w.Code != 500 {
 		t.Fatalf("expected failure: %d", w.Code)
 	}
-	if a.config != old || a.listener != oldListener {
+	if !reflect.DeepEqual(a.config, old) || a.listener != oldListener {
 		t.Fatal("failed network save changed active configuration")
 	}
 }
@@ -215,7 +216,7 @@ func TestConcurrentSaveAndRotateRemainConsistent(t *testing.T) {
 	}
 	wg.Wait()
 	disk, err := loadConfig(a.configFile)
-	if err != nil || disk != a.config {
+	if err != nil || !reflect.DeepEqual(disk, a.config) {
 		t.Fatal("disk and active configuration diverged; redacted")
 	}
 }
@@ -245,7 +246,7 @@ func TestFailedEndpointChangeReleasesPreparedPort(t *testing.T) {
 	if w := localPost(a, "/ui/save", candidate); w.Code != 500 {
 		t.Fatalf("expected persistence failure: %d", w.Code)
 	}
-	if a.config != old || a.listener != oldListener {
+	if !reflect.DeepEqual(a.config, old) || a.listener != oldListener {
 		t.Fatal("failed endpoint change disturbed the active listener")
 	}
 	probe, err = net.Listen("tcp", addr(candidate))

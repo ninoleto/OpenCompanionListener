@@ -1,5 +1,13 @@
 # Smoke test — Windows + Companion
 
+## v0.1.5 candidate — isolated Windows VM and copied Companion profile only
+
+- [ ] Import the local TGZ directly, select 0.1.5, verify saved connections, Standard buttons, presets, tray, branding and pairing.
+- [ ] In a scratch editor with a clipboard sentinel, send two lines with a changing Companion variable, ČćĐšž, emoji, symbols and numbers on US and Croatian layouts. Toggle final Enter, check clipboard and both logs.
+- [ ] Compare Standard and Physical Y/Z and brackets. Check press, hold and reverse release with Ctrl, right Alt, navigation, punctuation, F23 and keypad Enter/divide. Repeat in target apps.
+- [ ] Create disposable AHK, BAT, PS1 and EXE entries. Check disabled defaults, Test, arguments with spaces, save, reload, edit, removal and persistence after a full restart. Verify startup plus simultaneous connection runs once. Leave the regular health checks running for a minute.
+- [ ] Disconnect for over 20 seconds during a 45-second delayed run. Verify cancellation, reconnect once and observe one new run. Check a long-running process with overlap prevention on/off. Verify script feedback independently.
+
 ## v0.1.4 owner report — 2026-11-12
 
 The owner confirms that the v0.1.4 TGZ imported through Companion's GUI on the

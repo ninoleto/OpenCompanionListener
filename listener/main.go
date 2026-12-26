@@ -26,17 +26,18 @@ type event struct {
 }
 type app struct {
 	// Serialize persistence and listener lifecycle changes. Never hold mu while
-	// acquiring settingsMu; API requests only need mu for their state snapshot.
-	settingsMu sync.Mutex
-	mu         sync.RWMutex
-	config     Config
-	configFile string
-	server     *http.Server
-	listener   net.Listener
-	lastError  string
-	events     []event
-	replay     *replayProtector
-	started    time.Time
+	// acquiring settingsMu. Authenticated status checks also serialize timer changes.
+	settingsMu      sync.Mutex
+	automationState automationState
+	mu              sync.RWMutex
+	config          Config
+	configFile      string
+	server          *http.Server
+	listener        net.Listener
+	lastError       string
+	events          []event
+	replay          *replayProtector
+	started         time.Time
 }
 
 func (a *app) appendEvent(kind, message string) {
@@ -146,7 +147,8 @@ func (a *app) authHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	if r.URL.Path == "/v1/status" {
-		_, _ = io.WriteString(w, `{"ok":true,"version":"0.1.4","platform":"windows"}`)
+		a.heartbeat(c)
+		_, _ = io.WriteString(w, `{"ok":true,"version":"0.1.5","platform":"windows"}`)
 		return
 	}
 	var cmd Command
@@ -227,6 +229,10 @@ func (a *app) uiHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "UI header required", http.StatusForbidden)
 		return
 	}
+	if r.URL.Path == "/ui/automations" || r.URL.Path == "/ui/automations/test" {
+		a.automationUI(w, r)
+		return
+	}
 	if r.URL.Path == "/ui/save" {
 		var candidate struct {
 			ListenIP  string `json:"listen_ip"`
@@ -266,6 +272,9 @@ func (a *app) uiHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			http.Error(w, "Could not persist settings: "+err.Error(), 500)
 			return
+		}
+		if c.TrustedIP != old.TrustedIP || prepared != nil {
+			a.disconnectLocked()
 		}
 		if prepared != nil {
 			a.installListener(c, prepared)
@@ -315,6 +324,7 @@ func (a *app) uiHandler(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		a.config = c
 		a.mu.Unlock()
+		a.disconnectLocked()
 		a.appendEvent("ok", "Pairing key rotated; update Companion module")
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, `{"ok":true}`)
@@ -352,6 +362,7 @@ func main() {
 	if err != nil {
 		return
 	} // Already running: do not launch a second instance or open the dashboard.
+	a.startupScripts()
 	if err = a.start(c); err != nil {
 		a.mu.Lock()
 		a.lastError = err.Error()

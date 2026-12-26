@@ -46,6 +46,7 @@ class OpenListener extends InstanceBase {
       await request(this.config, this.key, 'POST', '/v1/command', cmd)
       if (!this.online) {this.online = true; this.updateStatus(InstanceStatus.Ok)}
     } catch(err) {
+      if (cmd.type === 'send_text') throw new Error('Send Text failed. Check the connection and listener version.')
       this.log('error', `Action ${cmd.type} failed: ${err.message}`)
       throw err
     }
@@ -55,6 +56,34 @@ class OpenListener extends InstanceBase {
     const number = (id, label, value) => ({ type:'number', id, label, default:value, min:-10000, max:10000 })
     const button = {type:'dropdown', id:'button', label:'Mouse button', default:'left', choices:[{id:'left',label:'Left'},{id:'right',label:'Right'},{id:'middle',label:'Middle'}]}
     const actions = {}
+    actions.send_text = {
+      name:'Send Text',
+      options:[
+        {type:'textinput',id:'text',label:'Text (Companion variables supported)',default:'',multiline:true,useVariables:true},
+        {type:'checkbox',id:'enter',label:'Press Enter after sending',default:false}
+      ],
+      callback:async (ev, context)=>{
+        let value
+        try {
+          value = await context.parseVariablesInString(String(ev.options.text ?? ''))
+        } catch {
+          throw new Error('Send Text variable expansion failed')
+        }
+        if (!value || value.includes('\0')) throw new Error('Send Text requires nonempty text without NUL')
+        const cmd = {type:'send_text',text:value,enter:!!ev.options.enter}
+        if (Buffer.byteLength(JSON.stringify(cmd)) > 8192) throw new Error('Send Text exceeds the 8192-byte command limit')
+        return this.send(cmd)
+      }
+    }
+    const keyboardMode = {
+      type:'dropdown', id:'keyboardMode', label:'Keyboard mode', default:'standard',
+      choices:[
+        {id:'standard',label:'Standard — Windows virtual keys'},
+        {id:'physical',label:'Physical — US key positions (output depends on active layout)'}
+      ]
+    }
+    const sendKeys = (type, keys, options) => this.send(options.keyboardMode === 'physical'
+      ? {type,keys,keyboard_mode:'physical'} : {type,keys})
     // Dedicated single-key actions for encoders and regular buttons. The
     // original free-form shortcut actions remain available and unchanged.
     const singleKeyOption = {
@@ -66,8 +95,8 @@ class OpenListener extends InstanceBase {
       ['single_key_up','Release single key','key_up']
     ]) {
       actions[id] = {
-        name, options:[singleKeyOption],
-        callback:async(ev)=>this.send({type,keys:String(ev.options.key)})
+        name, options:[keyboardMode,singleKeyOption],
+        callback:async(ev)=>sendKeys(type,String(ev.options.key),ev.options)
       }
     }
     for (const [id,name] of [['click','Mouse click'],['mouse_down','Mouse button down'],['mouse_up','Mouse button up']]) {
@@ -76,6 +105,7 @@ class OpenListener extends InstanceBase {
     // Builder is the primary interface for press, hold, and release.
     // Advanced mode retains uncommon legacy multi-key expressions.
     const comboOptions = [
+      keyboardMode,
       {type:'dropdown',id:'mode',label:'Shortcut configuration',default:'builder',choices:[
         {id:'builder',label:'Checkbox + key dropdown'}, {id:'advanced',label:'Advanced / existing shortcut text'}]},
       ...[['ctrl','Ctrl'],['shift','Shift'],['alt','Alt'],['win','Windows']].map(([id,label]) => ({
@@ -92,7 +122,7 @@ class OpenListener extends InstanceBase {
         const useAdvanced=o.mode==='advanced' || (!o.mode && raw)
         const keys=useAdvanced ? raw : [o.ctrl&&'CTRL',o.shift&&'SHIFT',o.alt&&'ALT',o.win&&'WIN',String(o.key||'F23')].filter(Boolean).join('+')
         if(!keys)throw new Error('Shortcut is empty')
-        return this.send({type:id,keys})
+        return sendKeys(id,keys,o)
       }}
     }
     actions.num_lock = {

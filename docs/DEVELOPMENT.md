@@ -39,7 +39,7 @@ try {
     npm.cmd run build
     if ($LASTEXITCODE) { throw 'Module build failed' }
 } finally { $env:PSExecutionPolicyPreference = $previousPolicy }
-py -3.13 ../../tools/validate_module_package.py community-openlistener-0.1.4.tgz
+py -3.13 ../../tools/validate_module_package.py community-openlistener-0.1.5.tgz
 if ($LASTEXITCODE) { throw 'Package invalid' }
 Pop-Location
 ```
@@ -56,10 +56,10 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run validate
 npm test
 npm run build
-python3 ../../tools/validate_module_package.py community-openlistener-0.1.4.tgz
+python3 ../../tools/validate_module_package.py community-openlistener-0.1.5.tgz
 ```
 
-The official builder produces `pkg/` and `community-openlistener-0.1.4.tgz`. The package validator checks the compressed artifact: entrypoint, manifest, bundled dependencies, help, licenses and allowed contents. A build exit code alone is insufficient. Import the actual file into a clean Companion installation using its graphical interface before distribution. See the [official packaging guide](https://companion.free/for-developers/module-development/module-lifecycle/module-packaging/).
+The official builder produces `pkg/` and `community-openlistener-0.1.5.tgz`. The package validator checks the compressed artifact: entrypoint, manifest, bundled dependencies, help, licenses and allowed contents. A build exit code alone is insufficient. Import the actual file into a clean Companion installation using its graphical interface before distribution. See the [official packaging guide](https://companion.free/for-developers/module-development/module-lifecycle/module-packaging/).
 
 ## Source development in Companion
 

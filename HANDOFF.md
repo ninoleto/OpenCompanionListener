@@ -1,6 +1,15 @@
 # Development handoff — Open Companion Listener
 
-## 2026-11-12 FINAL: v0.1.4 published and verified; v0.1.3 retired (latest)
+## 2026-12-26 — v0.1.5 development snapshot
+
+- Local `feature/v0.1.5` from fetched `origin/main` at `9b90d2c`. Local main was five commits behind. The clean source commit containing this entry is the candidate input. Preserve the published v0.1.4 tag and files.
+- Baseline lacked a text action, physical scan-code selection and local automation triggers. Added those three features to the module builders, listener command validator, Windows input, settings, dashboard and scheduler. Updated version labels, bundled help, package validator default, operator and architecture docs, tests and changelog. No runtime dependency, new remote endpoint, action ID migration or preset change.
+- Windows x64 validation with pinned tools passed. Go race suite 23 top-level tests and 20 subtests, vet with CGO enabled and disabled, GUI build, Node tests 31/31, manifest validation, mock dashboard add/test/save/reload/remove and narrow/desktop layouts, diff whitespace check. Used disposable BAT, EXE and PowerShell process checks and virtual-time signed status tests. Windows PowerShell refused the original fixture under Restricted policy. The final implementation prefers the standard PowerShell 7 installation and respects interpreter policies. No policy settings changed.
+- Risks and outstanding checks include clear HTTP text, local arguments in settings, per-process overlap tracking, 20-second session inference and application-dependent injected input. Actual AHK association, real clipboard/focus/input, tray, Companion GUI import and live upgrade remain unverified. No production settings, scripts, live listener or deployment changes. Roll back by restoring v0.1.4 with matching profile/settings backups.
+- Single next safe action at this snapshot is to build and verify local candidate artifacts from the clean commit.
+
+
+## 2026-11-12 FINAL: v0.1.4 published and verified; v0.1.3 retired (historical)
 
 - **Branch/commits:** `fix/v0.1.4-module-package`; GitHub `main` received the tested history by fast-forward, including owner-PASS documentation commit `f3d6e6e50f1d5cdce2601cd1d01e9e8be65fd3fb`. Annotated `v0.1.4` points to the exact packaged source `30be74c8841594d67a4aaf49ee5cc4f6db36c827`. This final documentation-only record follows publication; application source and release bytes remain frozen.
 - **Owner testing:** live Windows PASS for EXE, tray, dashboard and existing Companion buttons. The owner's final-release instruction superseded the earlier hold and expressly authorized old release/tag retirement only after public verification.

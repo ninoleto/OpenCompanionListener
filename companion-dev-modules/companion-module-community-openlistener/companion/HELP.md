@@ -17,7 +17,9 @@ Requires Companion 4.1+ with API 1.13/node22 support. Install `community-openlis
 
 Keyboard mode defaults to **Standard (Recommended)**. Use **Shortcut builder (Recommended)** for common combinations or **Manual entry (Advanced)** for custom combinations. **Physical key position (Advanced)** sends US key positions. US Y can produce Z on a Croatian keyboard. Use matching modes for Hold and Release. Pause and Numpad Separator need Standard. InDesign and UEFN shortcuts still depend on the active layout. Some applications ignore injected input.
 
-Configure optional local scripts from **Windows dashboard → Automations**. Only authenticated status checks trigger connection events. With the matching listener, re-enabling a connection creates a new session and starts the reconnect delay immediately. Network interruptions still use a 20-second timeout. External scripts manage their own feedback.
+For manual shortcuts, join key names with +, for example CTRL+C, CTRL+SHIFT+S or ALT+TAB. Use matching Hold and Release actions. The **Release all held inputs** action and Windows dashboard button clear listener holds. Automatic cleanup also runs on disconnect, replacement sessions, listener restart, connection settings changes and graceful exit. Windows may block input. Check Activity and retry if necessary.
+
+Configure optional local scripts from **Windows dashboard → Automations**. Only authenticated status checks trigger connection events. With the matching listener, re-enabling a connection creates a new session and starts the reconnect delay immediately. Network interruptions still use a 20-second timeout. Give each trigger its own delay (0–300 seconds). Run now starts the current entry without saving. External scripts manage their own feedback.
 
 Keyboard Press/Hold/Release shortcut actions use Ctrl/Shift/Alt/Windows checkboxes plus a key dropdown. Advanced shortcut text is supported for uncommon combinations. Single Key actions include F1–F24, numpad and navigation keys. Num Lock is a separate state action.
 

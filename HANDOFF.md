@@ -1,5 +1,15 @@
 # Development handoff — Open Companion Listener
 
+## 2026-12-26 — v0.1.5 usability and input safety
+
+- Local `feature/v0.1.5` from `55dc8e1`. Owner confirmed rapid reconnection PASS on the prior session build. Previously one delay controlled all triggers and releases were untracked. Source commit containing this entry is the new package input.
+- Updated listener automation settings, timers, UI, command validation, Windows input and tray lifecycle, stubs, Companion actions and static help, tests, README, architecture, security, changelog and smoke docs. Existing saved delays populate three trigger delays. Pending startup retains priority. Dashboard retains failed drafts, warns on navigation and shows save progress. Run now executes the current entry without saving.
+- Added matching-mode hold tracking, overlap handling, transient physical-input checks on the tray window, bounded synchronous cleanup and emergency release in both interfaces. New matching peers sign the input session ID. Older peers keep legacy payloads without equivalent stale-command attribution.
+- Go race 34 top-level tests and 20 subtests passed including temporary process tests. Focused race cases repeated 20 times passed after synchronizing the timeout test read. Both vet modes and Windows GUI build passed. Node 34/34, manifest, two TGZ layout regressions, isolated Chrome dashboard test and Node-to-Go race integration passed. The latter used mock input and process backends, two sessions 2.2 seconds apart, verified six releases and one first and one reconnect callback. No production settings, live buttons or external scripts touched.
+- Risks and verification remaining include native physical handoff, blocked input, shutdown, real Companion rendering, direct import and interrupted holds. Forced termination cannot guarantee cleanup. Roll back with the previous session build and matching configuration backups before the new delay format is saved. Unpublished.
+- Single next safe action at this snapshot is to build and verify the local packages.
+
+
 ## 2026-12-26 — session candidate verified locally
 
 - Branch `feature/v0.1.5`, packaged commit `15f5bfc`. This follow-up updates HANDOFF.md only. Changes, owner results, risks and rollback are detailed below. No production install, push, tag or publication.

@@ -30,6 +30,7 @@ type app struct {
 	// acquiring settingsMu. Authenticated status checks also serialize timer changes.
 	settingsMu      sync.Mutex
 	automationState automationState
+	inputs          inputTracker
 	mu              sync.RWMutex
 	config          Config
 	configFile      string
@@ -90,6 +91,11 @@ func (a *app) installListener(c Config, ln net.Listener) {
 	}
 	go func() {
 		if err := s.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {
+			a.settingsMu.Lock()
+			if a.server == s {
+				a.disconnectLocked()
+			}
+			a.settingsMu.Unlock()
 			a.appendEvent("error", err.Error())
 		}
 	}()
@@ -101,6 +107,7 @@ func (a *app) installListener(c Config, ln net.Listener) {
 func (a *app) restart() error {
 	a.settingsMu.Lock()
 	defer a.settingsMu.Unlock()
+	a.releaseLocked(false)
 	a.mu.Lock()
 	c := a.config
 	old := a.server
@@ -131,6 +138,7 @@ func (a *app) authHandler(w http.ResponseWriter, r *http.Request) {
 	a.mu.RLock()
 	c := a.config
 	replay := a.replay
+	server := a.server
 	a.mu.RUnlock()
 	if !isTrustedIP(r.RemoteAddr, c.TrustedIP) {
 		http.Error(w, "not trusted", http.StatusForbidden)
@@ -154,8 +162,8 @@ func (a *app) authHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid status session", http.StatusBadRequest)
 			return
 		}
-		a.heartbeat(c, check)
-		_, _ = io.WriteString(w, `{"ok":true,"version":"0.1.5","platform":"windows"}`)
+		a.heartbeat(c, check, server)
+		_, _ = io.WriteString(w, `{"ok":true,"version":"0.1.5","platform":"windows","input_sessions":true}`)
 		return
 	}
 	var cmd Command
@@ -174,7 +182,18 @@ func (a *app) authHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid command: "+err.Error(), http.StatusBadRequest)
 		return
 	}
-	if err = executeDesktop(cmd); err != nil {
+	if trackedAction(cmd.Type) {
+		a.settingsMu.Lock()
+		if server != a.server || c.Secret != a.config.Secret || c.TrustedIP != a.config.TrustedIP || addr(c) != addr(a.config) {
+			err = errors.New("connection changed")
+		} else {
+			err = a.inputLocked(cmd)
+		}
+		a.settingsMu.Unlock()
+	} else {
+		err = executeDesktop(cmd)
+	}
+	if err != nil {
 		a.appendEvent("error", "Action "+cmd.Type+" failed: "+err.Error())
 		http.Error(w, "execution failed: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -234,6 +253,18 @@ func (a *app) uiHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Header.Get("X-OCL-Local-UI") != "1" {
 		http.Error(w, "UI header required", http.StatusForbidden)
+		return
+	}
+	if r.URL.Path == "/ui/release" {
+		a.settingsMu.Lock()
+		err := a.releaseLocked(true)
+		a.settingsMu.Unlock()
+		if err != nil {
+			http.Error(w, "Some inputs could not be released. Retry.", 500)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"ok":true}`)
 		return
 	}
 	if r.URL.Path == "/ui/automations" || r.URL.Path == "/ui/automations/test" {
@@ -349,6 +380,7 @@ func (a *app) uiHandler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/ui/exit" {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, `{"ok":true}`)
+		a.stopInputs()
 		go func() { time.Sleep(300 * time.Millisecond); requestAppExit() }()
 		return
 	}
@@ -376,6 +408,7 @@ func main() {
 		a.mu.Unlock()
 		a.appendEvent("error", "Failed to start: "+err.Error())
 	}
+	defer a.stopInputs()
 	if err = runApplicationLoop(a, uiServer, uiLn); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Printf("application stopped: %v", err)
 	}

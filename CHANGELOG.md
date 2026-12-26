@@ -2,6 +2,10 @@
 
 ## 0.1.5 — unreleased
 
+- Give each automation trigger an independent delay, preserve legacy delays, and show draft and save status in a sticky dashboard bar. Rename Test to Run now.
+- Add visible connection setup and manual shortcut help.
+- Track listener holds and shared modifiers. Release on disconnect, session replacement, connection changes, restart or graceful exit. Add emergency release in Companion and the dashboard.
+
 - Simplify keyboard choices and tooltips while retaining saved IDs, defaults and execution modes.
 - Recognize quick Companion restarts through signed session checks. Cancel superseded delays and ignore stale sessions and duplicate checks.
 - Preserve explicit pkg/ and pkg/companion/ directory entries for Companion 5.1.3 imports.

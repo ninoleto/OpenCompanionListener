@@ -9,6 +9,7 @@ import (
 )
 
 type Command struct {
+	SessionID    string `json:"session_id,omitempty"`
 	KeyboardMode string `json:"keyboard_mode,omitempty"`
 	Text         string `json:"text,omitempty"`
 	Enter        bool   `json:"enter,omitempty"`
@@ -27,6 +28,8 @@ type Command struct {
 
 func validateCommand(c Command) error {
 	switch c.Type {
+	case "release_all":
+		return nil
 	case "send_text":
 		if c.Text == "" || !utf8.ValidString(c.Text) || strings.ContainsRune(c.Text, 0) {
 			return errors.New("invalid text")

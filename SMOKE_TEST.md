@@ -1,11 +1,20 @@
 # Smoke test — Windows + Companion
 
+## v0.1.5 owner testing after the session update
+
+Owner confirmed rapid reconnection PASS on the preceding session candidate. The following usability and held-input changes require a fresh isolated check.
+
 ## v0.1.5 owner testing before the session update
 
 The corrected TGZ imported successfully in Companion 5.1.3 and retained existing connection settings. Send Text worked on Croatian and English layouts. Unicode and multiline text worked in Word, WordCraft and Notepad++ with autocomplete disabled. Physical mode reproduced key positions. InDesign and UEFN remained layout-dependent. The external AHK feedback script updated all 11 variables. Longer disconnections triggered automation. A 2–3 second disable/enable cycle did not, prompting the session update.
 
 ## v0.1.5 candidate — isolated Windows VM and copied Companion profile only
 
+- [ ] Import the rebuilt module, confirm visible connection instructions and manual examples for all shortcut actions. Check saved buttons and presets.
+- [ ] Open a copied legacy automation. Verify three inherited delays, disabled controls, distinct values after save/reload and startup priority over a shorter first-connection delay.
+- [ ] Verify filename, sticky save controls, edit warning, failed-save retry and Run now without saving on a disposable file.
+- [ ] Hold overlapping Standard and Physical shortcuts with shared Ctrl and a mouse button. Release one chord. Confirm Ctrl stays down. Exercise both emergency controls repeatedly and verify cleanup counts.
+- [ ] Check automatic release after rapid replacement, 20 seconds of silence, changed endpoint or pairing, tray restart and graceful exit. Hold a real modifier before and during a synthetic hold. Verify it remains physically controlled.
 - [ ] Verify recommended defaults, tooltips, punctuation symbols, saved Standard/Physical settings and manual shortcut options on press, hold and release.
 - [ ] Enable first connection and reconnect triggers on separate disposable scripts. Connect once, then disable for 2–3 seconds and re-enable. Expect one reconnect after the configured delay and no repeated launches over the next minute.
 - [ ] Re-enable twice during a 15-second delay. Expect just the latest run. Repeat with a network interruption longer than 20 seconds and with a legacy empty-body module to verify timeout recovery.
@@ -13,7 +22,7 @@ The corrected TGZ imported successfully in Companion 5.1.3 and retained existing
 - [ ] Import the local TGZ directly, select 0.1.5, verify saved connections, Standard buttons, presets, tray, branding and pairing.
 - [ ] In a scratch editor with a clipboard sentinel, send two lines with a changing Companion variable, ČćĐšž, emoji, symbols and numbers on US and Croatian layouts. Toggle final Enter, check clipboard and both logs.
 - [ ] Compare Standard and Physical Y/Z and brackets. Check press, hold and reverse release with Ctrl, right Alt, navigation, punctuation, F23 and keypad Enter/divide. Repeat in target apps.
-- [ ] Create disposable AHK, BAT, PS1 and EXE entries. Check disabled defaults, Test, arguments with spaces, save, reload, edit, removal and persistence after a full restart. Verify startup plus simultaneous connection runs once. Leave the regular health checks running for a minute.
+- [ ] Create disposable AHK, BAT, PS1 and EXE entries. Check disabled defaults, Run now, arguments with spaces, save, reload, edit, removal and persistence after a full restart. Verify startup plus simultaneous connection runs once. Leave the regular health checks running for a minute.
 - [ ] Disconnect for over 20 seconds during a 45-second delayed run. Verify cancellation, reconnect once and observe one new run. Check a long-running process with overlap prevention on/off. Verify script feedback independently.
 
 ## v0.1.4 owner report — 2026-11-12
@@ -153,7 +162,7 @@ the intended test window and release all held modifiers/buttons after each case.
 | Existing buttons | Before upgrade record IDs/locations/options for shortcut, hold/release, scroll, Num Lock, file/URL and utility buttons. After migration and a second restart, compare and execute those same copied buttons. | Pending |
 | Preset opt-in | Exactly 38 presets appear in five categories. Installation adds no buttons/pages. Drag to a scratch page only. | Pending |
 | Launch actions | Open a harmless test URL/file/app and Windows Settings/Control Panel entries. Observe the GUI independently; OS accepted does not mean task finished. | Pending |
-| Interruption | In isolation, interrupt a held-key/button connection, reconnect and release. Record any manual recovery needed; automatic release is not assumed. | Pending |
+| Interruption | In isolation, interrupt a held-key/button connection, reconnect and release. Record any manual recovery needed; verify automatic cleanup counts in Activity. | Pending |
 | Boundaries | Verify normal focus behavior and expected inability to control elevated/locked desktops. Do not elevate to bypass the restriction. | Pending |
 | Rollback | Restore the original module parent and matching test config backup; existing copied buttons and device assignments return. | Pending |
 

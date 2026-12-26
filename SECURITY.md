@@ -24,7 +24,9 @@ A paired Companion host can send keyboard and mouse input and request that the W
 
 Send Text does not write text to the clipboard or module/listener logs. Companion stores action definitions, and the HTTP body contains expanded text. Verify window focus before sending. Avoid sensitive values.
 
-Automation settings and Test are confined to the protected loopback dashboard. A paired controller can trigger enabled connection scripts through authenticated status checks. Only configure trusted local files and arguments. Protect the script directories and settings file against modification. Paths and arguments persist in plain text and may appear in process listings. BAT arguments use cmd.exe syntax. Review interpreters and associations before enabling unattended runs.
+Automation settings and Run now are confined to the protected loopback dashboard. A paired controller can trigger enabled connection scripts through authenticated status checks. Only configure trusted local files and arguments. Protect the script directories and settings file against modification. Paths and arguments persist in plain text and may appear in process listings. BAT arguments use cmd.exe syntax. Review interpreters and associations before enabling unattended runs.
+
+Release all held inputs is available through the protected dashboard and authenticated Companion commands. The Windows listener checks for already-held inputs before injection. While holds exist, the tray window uses hardware transitions to relinquish matching ownership. Hardware events and key names are never logged. Activity contains cleanup counts and script filenames. Recovery cannot be guaranteed after a crash, forced termination, device notification loss or Windows input denial.
 
 ## Reporting vulnerabilities
 

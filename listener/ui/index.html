@@ -15,11 +15,22 @@ main{padding:42px clamp(20px,5vw,68px);max-width:1220px;width:100%;margin:auto}h
 .script .heading{flex-wrap:wrap}
 .script .heading .actions{margin:0}
 @media(max-width:560px){.script .two{grid-template-columns:1fr}}
+.script h2{overflow-wrap:anywhere}
+.script .trigger{align-items:center;margin-top:12px;border-top:1px solid var(--line)}
+.trigger label:first-child{display:grid;grid-template-columns:20px auto;gap:4px 9px;align-items:center;font-size:14px;color:var(--text);cursor:pointer}
+.trigger small{grid-column:2;font-weight:400;color:var(--muted);font-size:13px}
+.script input:disabled,.btn:disabled{opacity:.5;cursor:default;transform:none;filter:none}
+.script input{scroll-margin:160px}
+.script-bar{position:sticky;top:8px;z-index:2;align-items:center;padding:12px 16px}
+#save-state{flex:1;min-width:120px;font-size:13px}
+#save-state[data-kind=dirty]{color:#ffda8b}
+#save-state[data-kind=error]{color:#ffb1b7}
+#save-state[data-kind=saved]{color:var(--mint)}
 </style></head><body><div class="layout"><aside class="sidebar"><div class="brand"><div class="logo"><img src="/icon.png" alt="OCL" width="45" height="45" style="width:100%;height:100%;display:block;object-fit:cover;border-radius:12px"></div><div><strong>Open Companion</strong><small>Listener · Windows</small></div></div><div class="nav"><button id="nav-dash" class="active" onclick="nav('dash')">◈ &nbsp; Dashboard</button><button id="nav-settings" onclick="nav('settings')">⚙ &nbsp; Settings</button><button id="nav-automations" onclick="nav('automations')">▷ &nbsp; Automations</button><button id="nav-activity"  onclick="nav('activity')">≡ &nbsp; Activity</button></div><div class="tip"><b>100% local</b><br>Free and open source. Runs locally with no subscription, cloud account or additional runtime.</div></aside>
 <main><div class="top"><div><h1 id="page-title">Listener dashboard</h1><p class="sub" id="subtitle">Direct Windows input. Independent Companion connection.</p></div><div class="pill" id="status"><span class="dot"></span><span id="status-text">Checking...</span></div></div>
 <div id="error" class="alert hide"></div>
 <section id="view-dash"><div class="cards"><div class="card"><small>NETWORK ENDPOINT</small><div class="value" id="endpoint">—</div><div class="note">Own protocol · HMAC-SHA256</div></div><div class="card"><small>AUTHORIZED CONTROLLER</small><div class="value" id="trusted">—</div><div class="note">Connections restricted to this IP</div></div><div class="card"><small>SESSION</small><div class="value mint" id="uptime">—</div><div class="note">Service running since launch</div></div></div>
-<div class="grid"><div class="panel"><div class="heading"><h2>Native actions</h2><span class="muted">v0.1.5</span></div><p>Unicode text, keyboard combinations, key down/up, clicks and holds, wheel scrolling, mouse movement, native URL and file launching.</p><div class="actions"><button class="btn primary" onclick="nav('settings')">Configure connection</button></div></div><div class="panel"><div class="heading"><h2>Connection security</h2><span class="muted">Local only by default</span></div><p>Signed requests, nonces, timestamp validation and trusted-peer filtering. Pair with Companion using the private key in Settings.</p><div class="actions"><button class="btn" onclick="nav('activity')">View activity</button></div></div></div>
+<div class="grid"><div class="panel"><div class="heading"><h2>Native actions</h2><span class="muted">v0.1.5</span></div><p>Unicode text, keyboard combinations, key down/up, clicks and holds, wheel scrolling, mouse movement, native URL and file launching.</p><div class="actions"><button class="btn primary" onclick="nav('settings')">Configure connection</button><button class="btn danger" id="release-inputs" onclick="releaseInputs()">Release all held inputs</button></div></div><div class="panel"><div class="heading"><h2>Connection security</h2><span class="muted">Local only by default</span></div><p>Signed requests, nonces, timestamp validation and trusted-peer filtering. Pair with Companion using the private key in Settings.</p><div class="actions"><button class="btn" onclick="nav('activity')">View activity</button></div></div></div>
 <div class="panel"><div class="heading"><h2>Recent activity</h2><span class="muted">Live</span></div><div class="log" id="recent"></div></div></section>
 <section id="view-settings" class="hide"><div class="panel"><div class="heading"><h2>Application startup</h2><span class="muted">Windows account</span></div><div class="startup-setting"><div><strong>Start with Windows</strong><p style="margin:5px 0 0">Launch Open Companion Listener silently when you sign in. The dashboard opens only from the tray.</p></div><label class="switch" aria-label="Start with Windows"><input id="startup" type="checkbox" onchange="setStartup(this.checked)"><span class="switch-track"></span></label></div><p id="startup-warning" class="hide" style="color:#ffb0a6;font-size:12px;margin-top:12px"></p></div><div class="panel"><div class="heading"><h2>Network & security</h2><span class="muted">Dedicated listener port</span></div><div class="two"><div><label for="ip">Listen IP address</label><input id="ip" spellcheck="false" placeholder="127.0.0.1"></div><div><label for="port">Port</label><input id="port" inputmode="numeric" type="number" min="1024" max="65535"></div></div><label for="peer">Trusted Companion server IP</label><input id="peer" spellcheck="false" placeholder="127.0.0.1"><p style="font-size:12px;margin-top:9px">For remote Companion servers, enter your Windows PC's LAN IP above and the server's actual source IP here. Use Windows Firewall to restrict inbound access.</p><div class="actions"><button class="btn primary" onclick="save()">Save network settings</button></div></div>
 <div class="panel"><div class="heading"><h2>Companion pairing</h2><span class="muted">Secret · Keep private</span></div><p>Copy this 64-character hexadecimal pairing key into the custom Companion module's <b>Pairing key</b> field. Keep it out of screenshots and public logs.</p><label for="secret">Pairing key</label><input id="secret" readonly type="password"><div class="actions"><button class="btn" onclick="copyKey()">Copy key</button><button class="btn ghost" onclick="toggleKey()">Show / hide key</button><button class="btn danger" onclick="rotate()">Rotate key</button></div></div>
@@ -27,18 +38,32 @@ main{padding:42px clamp(20px,5vw,68px);max-width:1220px;width:100%;margin:auto}h
 <section id="view-automations" class="hide">
 <div class="panel">
 <div class="heading"><h2>Local scripts</h2><span class="muted" id="script-count"></span></div>
-<p>Choose when each script runs. A connection starts with a signed Companion health check and expires after 20 seconds of silence. Test runs the current entry immediately, even when disabled.</p>
-<p>Only use trusted files and arguments. BAT arguments are interpreted by cmd.exe. Save to apply changes. See Activity for process status.</p>
-<div class="actions"><button id="add-script" disabled class="btn" onclick="addScript()">+ Add script</button><button id="save-scripts" disabled class="btn primary" onclick="saveScripts()">Save automations</button></div>
+<p>Choose when to run each trusted file and how many seconds to wait. If startup is already scheduled, the first connection won’t run it twice.</p>
+<p style="margin-bottom:0"><b>Run now</b> starts the file immediately without saving, even if it is disabled. See Activity for the result. Only use arguments you trust.</p></div>
+<div class="panel actions script-bar">
+<button id="add-script" disabled class="btn" onclick="addScript()">+ Add script</button>
+<span id="save-state" role="status" aria-live="polite">Loading…</span>
+<button id="save-scripts" disabled class="btn" onclick="saveScripts()">Save automations</button>
 </div>
 <div id="scripts"></div>
 <template id="script-template">
 <div class="panel script">
-<div class="heading"><h2></h2><div class="actions"><button class="btn test">Test</button><button class="btn danger remove">Remove</button></div></div>
+<div class="heading"><h2></h2><div class="actions"><button class="btn run-now">Run now</button><button class="btn danger remove">Remove</button></div></div>
 <div class="actions"><label><input type="checkbox" name="enabled">Enabled</label><label><input type="checkbox" name="prevent_overlap" checked>Prevent overlapping execution</label></div>
 <label>Local file path (.ahk, .bat, .ps1 or .exe)<input name="path" required spellcheck="false" placeholder="C:\Scripts\Example.ps1"></label>
-<div class="two"><label>Arguments (optional)<input name="args" spellcheck="false"></label><label>Delay (seconds)<input name="delay" type="number" min="0" max="300" step="1" value="0" required></label></div>
-<div class="actions"><label><input type="checkbox" name="startup">Listener startup</label><label><input type="checkbox" name="first">First authenticated connection</label><label><input type="checkbox" name="reconnect">Reconnection</label></div>
+<label>Arguments (optional)<input name="args" spellcheck="false"></label>
+<div class="two trigger">
+<label><input name="startup" type="checkbox">Listener startup<small>Run when you start the listener, even if Companion is offline.</small></label>
+<label>Delay (seconds)<input name="startup_delay" type="number" min="0" max="300" step="1" value="0" required disabled></label>
+</div>
+<div class="two trigger">
+<label><input name="first" type="checkbox">First Companion connection<small>Run the first time Companion connects after the listener starts.</small></label>
+<label>Delay (seconds)<input name="first_delay" type="number" min="0" max="300" step="1" value="0" required disabled></label>
+</div>
+<div class="two trigger">
+<label><input name="reconnect" type="checkbox">Reconnection<small>Run when Companion connects again, including after you disable and re-enable it.</small></label>
+<label>Delay (seconds)<input name="reconnect_delay" type="number" min="0" max="300" step="1" value="0" required disabled></label>
+</div>
 </div>
 </template>
 </section>
@@ -47,19 +72,42 @@ main{padding:42px clamp(20px,5vw,68px);max-width:1220px;width:100%;margin:auto}h
 <script>
 let lastSettings='';let active='dash';let key='';let toastTimer;let startupBusy=false;
 const $=id=>document.getElementById(id);
-function nav(page){active=page;for(const id of ['dash','settings','automations','activity']){$('view-'+id).classList.toggle('hide',id!==page);$('nav-'+id).classList.toggle('active',id===page)}$('page-title').textContent=page==='dash'?'Listener dashboard':page==='settings'?'Settings':page==='automations'?'Automations':'Activity';$('subtitle').textContent=page==='dash'?'Direct Windows input. Independent Companion connection.':page==='settings'?'Connection and application configuration.':page==='automations'?'Run trusted local scripts under your Windows account.':'Local diagnostic history.';}
+function nav(page){
+  if(active==='automations' && page!==active && (dirty || saving) &&
+     !confirm('You have unsaved automations. Leave this page and keep the edits in this tab?'))return
+  active=page;for(const id of ['dash','settings','automations','activity']){$('view-'+id).classList.toggle('hide',id!==page);$('nav-'+id).classList.toggle('active',id===page)}$('page-title').textContent=page==='dash'?'Listener dashboard':page==='settings'?'Settings':page==='automations'?'Automations':'Activity';$('subtitle').textContent=page==='dash'?'Direct Windows input. Independent Companion connection.':page==='settings'?'Connection and application configuration.':page==='automations'?'Run trusted local scripts under your Windows account.':'Local diagnostic history.';}
 function note(msg){$('toast').textContent=msg;$('toast').classList.remove('hide');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hide'),4200)}
 function renderLog(id,entries){$(id).replaceChildren(...(entries||[]).slice(- (id==='recent'?7:80)).reverse().map(e=>{const n=document.createElement('div');n.className='entry';for(const [cl,text] of [['at',e.at],['kind '+e.kind,e.kind],['msg',e.message]]){const s=document.createElement('span');s.className=cl;s.textContent=text;n.appendChild(s)}return n}))}
-function initScripts(list){
-  if(!$('add-script').disabled)return
-  $('add-script').disabled=$('save-scripts').disabled=false
-  list.forEach(addScript)
-  $('script-count').textContent=list.length+' saved'
+let savedScripts=null,dirty=false,saving=false
+function scriptList(validate=false){
+  return Array.from($('scripts').children,row=>readScript(row,validate))
 }
-function readScript(row){
+function initScripts(list){
+  if(savedScripts!==null)return
+  list.forEach(item=>addScript(item))
+  savedScripts=JSON.stringify(scriptList())
+  $('add-script').disabled=false
+  updateSave()
+}
+function updateSave(result='',failed=false){
+  if(savedScripts===null)return
+  const list=scriptList()
+  dirty=JSON.stringify(list)!==savedScripts
+  const btn=$('save-scripts'),state=$('save-state')
+  btn.disabled=saving||!dirty
+  btn.classList.toggle('primary',dirty)
+  btn.textContent=saving?'Saving…':'Save automations'
+  state.dataset.kind=failed?'error':saving?'saving':dirty?'dirty':'saved'
+  state.textContent=saving?'Saving changes…':failed?'Save failed. '+result:dirty?'Unsaved changes':result||'All changes saved'
+  $('script-count').textContent=list.length+(list.length===1?' script':' scripts')
+}
+window.addEventListener('beforeunload',event=>{
+  if(dirty||saving){event.preventDefault();event.returnValue=true}
+})
+function readScript(row,validate){
   const item={id:row.dataset.id}
   for(const field of row.querySelectorAll('input')){
-    if(!field.reportValidity())throw Error('Check the highlighted field.')
+    if(validate&&!field.reportValidity())throw Error('Check the highlighted field.')
     item[field.name]=field.type==='checkbox'?field.checked:field.type==='number'?field.valueAsNumber:field.value
   }
   return item
@@ -67,28 +115,47 @@ function readScript(row){
 function addScript(item={id:crypto.randomUUID()}){
   const row=$('script-template').content.firstElementChild.cloneNode(true)
   row.dataset.id=item.id
-  row.querySelector('h2').textContent='Script · '+item.id.slice(0,8)
   for(const field of row.querySelectorAll('input')){
     if(field.name in item)field[field.type==='checkbox'?'checked':'value']=item[field.name]
   }
-  row.querySelector('.remove').onclick=()=>row.remove()
-  row.querySelector('.test').onclick=async()=>{
+  function changed(){
+    row.querySelector('h2').textContent=row.querySelector('[name=path]').value.split(/[\\/]/).pop()||'New script'
+    for(const trigger of row.querySelectorAll('.trigger')){
+      const delay=trigger.querySelector('[type=number]')
+      delay.disabled=!trigger.querySelector('[type=checkbox]').checked
+      if(delay.disabled && (!Number.isInteger(delay.valueAsNumber)||delay.valueAsNumber<0||delay.valueAsNumber>300))delay.value='0'
+    }
+    updateSave()
+  }
+  row.addEventListener('input',changed)
+  row.querySelector('.remove').onclick=()=>{row.remove();updateSave()}
+  row.querySelector('.run-now').onclick=async()=>{
     try{
-      const script=readScript(row)
-      if(!confirm('Run this file now with the entered arguments?'))return
+      const script=readScript(row,true)
+      if(!confirm('Run this file now without saving changes?'))return
       await post('/ui/automations/test',[script])
-      note('Test requested. Check Activity for the result.')
+      note('Run requested. Check Activity for the result.')
     }catch(e){note(e.message)}
   }
   $('scripts').appendChild(row)
+  changed()
+  if(savedScripts!==null)row.querySelector('[name=path]').focus()
 }
 async function saveScripts(){
+  if(saving||!dirty)return
   try{
-    const list=Array.from($('scripts').children,readScript)
+    const list=scriptList(true)
+    saving=true
+    updateSave()
     await post('/ui/automations',list)
-    $('script-count').textContent=list.length+' saved'
-    note('Automations saved.')
-  }catch(e){note(e.message)}
+    savedScripts=JSON.stringify(list)
+    saving=false
+    updateSave('Automations saved')
+  }catch(e){saving=false;updateSave(e.message,true)}
+}
+async function releaseInputs(){
+  try{await post('/ui/release');note('All listener-held inputs released.')}
+  catch(e){note('Release failed. '+e.message)}
 }
 async function refresh(){try{const response=await fetch('/ui/state',{cache:'no-store',headers:{'X-OCL-Local-UI':'1'}});const j=await response.json();const c=j.config||{};initScripts(c.automations||[]);$('endpoint').textContent=(c.listen_ip||'?')+':'+c.port;$('trusted').textContent=c.trusted_ip||'?';const uptime=j.uptime_seconds||0;$('uptime').textContent=uptime<3600?Math.floor(uptime/60)+' min':Math.floor(uptime/3600)+' h '+Math.floor((uptime%3600)/60)+' min';$('status-text').textContent=j.running?'Listener online':'Listener offline';$('status').classList.toggle('error',!j.running);$('error').classList.toggle('hide',!j.error);$('error').textContent=j.error||'';if(lastSettings!==JSON.stringify(c)&&!document.activeElement.matches('input:not([readonly])')){$('ip').value=c.listen_ip;$('port').value=c.port;$('peer').value=c.trusted_ip;lastSettings=JSON.stringify(c)}if(!startupBusy){$('startup').checked=!!j.startup_enabled;$('startup-warning').classList.toggle('hide',!j.startup_error);$('startup-warning').textContent=j.startup_error||'';}key=c.secret||'';$('secret').value=key;renderLog('recent',j.events);renderLog('full-log',j.events)}catch(e){$('status-text').textContent='Dashboard disconnected';$('status').classList.add('error')}}
 async function post(url,data={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-OCL-Local-UI':'1'},body:JSON.stringify(data)});if(!r.ok)throw new Error(await r.text());return r.json()}
@@ -98,6 +165,6 @@ function toggleKey(){$('secret').type=$('secret').type==='password'?'text':'pass
 async function rotate(){if(!confirm('Rotate pairing key? Existing Companion connections will stop working until updated.'))return;try{await post('/ui/rotate');await refresh();note('Key rotated. Update Companion.')}catch(e){note('Rotation failed: '+e.message)}}
 async function setStartup(enabled){startupBusy=true;$('startup').disabled=true;try{await post('/ui/startup',{enabled});note(enabled?'Windows startup enabled.':'Windows startup disabled.')}catch(e){$('startup').checked=!enabled;note('Startup update failed: '+e.message)}finally{$('startup').disabled=false;startupBusy=false;await refresh()}}
 async function restartApp(){try{await post('/ui/restart');await refresh();note('Listener restarted.')}catch(e){note('Restart failed: '+e.message)}}
-async function exitApp(){if(!confirm('Stop the listener and exit?'))return;await post('/ui/exit');note('Listener stopped. You can close this tab.');}
+async function exitApp(){if(!confirm(dirty||saving?'Exit and lose unsaved automation changes?':'Stop the listener and exit?'))return;await post('/ui/exit');note('Listener stopped. You can close this tab.');}
 refresh();setInterval(refresh,2400)
 </script></body></html>

@@ -13,7 +13,7 @@ class OpenListener extends InstanceBase {
   async init(config, _firstInit, secrets) {
     // Companion creates a fresh module on enable. Ordinary settings edits
     // restart the monitor without creating another connection session.
-    this.session = { session_id: randomBytes(16).toString('hex'), started_ms: Date.now(), sequence: 0 }
+    this.session = { session_id: randomBytes(16).toString('hex'), started_ms: Date.now(), sequence: 0, input_sessions: true }
     this.setActionDefinitions(this.actions())
     this.setPresetDefinitions(presets)
     await this.configUpdated(config, secrets)
@@ -24,22 +24,27 @@ class OpenListener extends InstanceBase {
     this.online = false
     if (this.monitor) clearInterval(this.monitor)
     this.updateStatus(InstanceStatus.Connecting)
-    void this.ping()
+    this.initialCheck = this.ping()
     this.monitor = setInterval(() => { void this.ping() }, 6500)
   }
   async destroy() { if (this.monitor) clearInterval(this.monitor); this.monitor = null }
   getConfigFields() {
     return [
+      { type:'static-text', id:'setup_help', label:'Connect to Windows', width:12,
+        value:'Install and start Open Companion Listener on the Windows PC. Right-click its tray icon and select Open GUI. Enter the Windows PC IP address, listener port and pairing key below.' },
       { type: 'textinput', id: 'host', label: 'Listener IP address', width: 8, default: '127.0.0.1' },
       { type: 'number', id: 'port', label: 'Listener port', width: 4, default: 17992, min: 1024, max: 65535 },
-      { type: 'secret-text', id: 'pairing_key', label: 'Pairing key (from listener Settings)', width: 12 }
+      { type: 'secret-text', id: 'pairing_key', label: 'Pairing key (from listener Settings)', width: 12 },
+      { type:'static-text', id:'dashboard_help', label:'Windows dashboard', width:12,
+        value:'Open http://127.0.0.1:17993/ on the Windows computer running the listener. Manage automations, startup and security settings there, and view activity logs.' }
     ]
   }
   async ping() {
     try {
       // The existing request signature covers the serialized status body.
       this.session.sequence++
-      await request(this.config, this.key, 'GET', '/v1/status', this.session)
+      const status = await request(this.config, this.key, 'GET', '/v1/status', this.session)
+      this.bindInputs = status.input_sessions === true
       if (!this.online) { this.online = true; this.updateStatus(InstanceStatus.Ok) }
     } catch (err) {
       if (this.online) this.log('warn', `Listener connection lost: ${err.message}`)
@@ -49,6 +54,10 @@ class OpenListener extends InstanceBase {
   }
   async send(cmd) {
     try {
+      if (['hotkey','key_down','key_up','click','mouse_down','mouse_up','release_all'].includes(cmd.type)) {
+        await this.initialCheck
+        if (this.bindInputs) cmd = {...cmd,session_id:this.session.session_id}
+      }
       await request(this.config, this.key, 'POST', '/v1/command', cmd)
       if (!this.online) {this.online = true; this.updateStatus(InstanceStatus.Ok)}
     } catch(err) {
@@ -62,6 +71,10 @@ class OpenListener extends InstanceBase {
     const number = (id, label, value) => ({ type:'number', id, label, default:value, min:-10000, max:10000 })
     const button = {type:'dropdown', id:'button', label:'Mouse button', default:'left', choices:[{id:'left',label:'Left'},{id:'right',label:'Right'},{id:'middle',label:'Middle'}]}
     const actions = {}
+    actions.release_all = {
+      name:'Release all held inputs', options:[],
+      callback:async()=>this.send({type:'release_all'})
+    }
     actions.send_text = {
       name:'Send Text',
       options:[
@@ -119,6 +132,9 @@ class OpenListener extends InstanceBase {
         type:'checkbox',id,label,default:false,isVisibleExpression:'$(options:mode) == "builder"'
       })),
       {type:'dropdown',id:'key',label:'Key',default:'F23',choices:singleKeyChoices,isVisibleExpression:'$(options:mode) == "builder"'},
+      {type:'static-text',id:'shortcut_help',label:'How to enter a shortcut',
+        value:'Join key names with a plus sign. Examples include CTRL+C, CTRL+SHIFT+S and ALT+TAB. Use the same keys and keyboard mode for Hold and Release.',
+        isVisibleExpression:'$(options:mode) == "advanced"'},
       {type:'textinput',id:'keys',label:'Manual shortcut',default:'',isVisibleExpression:'$(options:mode) == "advanced"'}
     ]
     for(const [id,name] of [['hotkey','Press keyboard shortcut'],['key_down','Hold keyboard shortcut'],['key_up','Release keyboard shortcut']]){

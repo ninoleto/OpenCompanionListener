@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"path"
 	"regexp"
 	"strings"
 	"time"
@@ -19,8 +21,32 @@ type automation struct {
 	Startup        bool   `json:"startup"`
 	First          bool   `json:"first"`
 	Reconnect      bool   `json:"reconnect"`
-	Delay          int    `json:"delay"`
+	StartupDelay   int    `json:"startup_delay"`
+	FirstDelay     int    `json:"first_delay"`
+	ReconnectDelay int    `json:"reconnect_delay"`
 	PreventOverlap bool   `json:"prevent_overlap"`
+}
+
+// Seed all three values from legacy settings. Explicit zeros override the old delay.
+func (s *automation) UnmarshalJSON(data []byte) error {
+	type fields automation
+	var raw struct {
+		fields
+		Delay int `json:"delay"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&raw); err != nil {
+		return err
+	}
+	if raw.Delay != 0 {
+		raw.fields.StartupDelay, raw.fields.FirstDelay, raw.fields.ReconnectDelay = raw.Delay, raw.Delay, raw.Delay
+		if err := json.Unmarshal(data, &raw); err != nil {
+			return err
+		}
+	}
+	*s = automation(raw.fields)
+	return nil
 }
 
 var errUntracked = errors.New("no process handle")
@@ -34,8 +60,10 @@ func validateScripts(list []automation) error {
 			return errors.New("invalid or duplicate script ID")
 		}
 		seen[s.ID] = true
-		if s.Delay < 0 || s.Delay > 300 {
-			return errors.New("delay must be 0–300 seconds")
+		for _, delay := range []int{s.StartupDelay, s.FirstDelay, s.ReconnectDelay} {
+			if delay < 0 || delay > 300 {
+				return errors.New("delay must be 0–300 seconds")
+			}
 		}
 		if !localScript.MatchString(s.Path) || len(s.Path) > 4096 {
 			return errors.New("use a local drive path to an AHK, BAT, PS1 or EXE file")
@@ -73,6 +101,7 @@ type automationState struct {
 }
 
 func (a *app) disconnectLocked() {
+	a.releaseLocked(false)
 	st := &a.automationState
 	if st.expiry != nil {
 		st.expiry.Stop()
@@ -88,9 +117,10 @@ func (a *app) disconnectLocked() {
 }
 
 type healthCheck struct {
-	SessionID string `json:"session_id"`
-	StartedMS int64  `json:"started_ms"`
-	Sequence  uint64 `json:"sequence"`
+	InputSessions bool   `json:"input_sessions,omitempty"`
+	SessionID     string `json:"session_id"`
+	StartedMS     int64  `json:"started_ms"`
+	Sequence      uint64 `json:"sequence"`
 }
 
 var sessionID = regexp.MustCompile(`^[0-9a-f]{32}$`)
@@ -107,11 +137,11 @@ func parseHealthCheck(body []byte, signedSecond int64) (healthCheck, bool) {
 	return check, true
 }
 
-func (a *app) heartbeat(c Config, check healthCheck) {
+func (a *app) heartbeat(c Config, check healthCheck, server *http.Server) {
 	a.settingsMu.Lock()
 	defer a.settingsMu.Unlock()
 	// Ignore requests authenticated against superseded settings.
-	if c.Secret != a.config.Secret || c.TrustedIP != a.config.TrustedIP || addr(c) != addr(a.config) {
+	if a.inputs.stopped || server != a.server || c.Secret != a.config.Secret || c.TrustedIP != a.config.TrustedIP || addr(c) != addr(a.config) {
 		return
 	}
 	st := &a.automationState
@@ -122,7 +152,7 @@ func (a *app) heartbeat(c Config, check healthCheck) {
 		// The controller clock orders initializations, including an unseen
 		// older session whose first request arrived after a newer session.
 		if check.SessionID == st.latest.SessionID {
-			if check.StartedMS != st.latest.StartedMS || check.Sequence <= st.latest.Sequence {
+			if check.InputSessions != st.latest.InputSessions || check.StartedMS != st.latest.StartedMS || check.Sequence <= st.latest.Sequence {
 				return
 			}
 		} else {
@@ -147,7 +177,11 @@ func (a *app) heartbeat(c Config, check healthCheck) {
 				if !st.seen && now.Before(st.startupUntil[s.ID]) {
 					continue
 				}
-				a.scheduleLocked(s, false)
+				delay := s.FirstDelay
+				if st.seen {
+					delay = s.ReconnectDelay
+				}
+				a.scheduleLocked(s, false, delay)
 			}
 		}
 		st.seen = true
@@ -165,7 +199,7 @@ func (a *app) heartbeat(c Config, check healthCheck) {
 	})
 }
 
-func (a *app) scheduleLocked(s automation, startup bool) {
+func (a *app) scheduleLocked(s automation, startup bool, delay int) {
 	st := &a.automationState
 	if !s.Enabled || st.pending[s.ID] != nil {
 		return
@@ -175,7 +209,7 @@ func (a *app) scheduleLocked(s automation, startup bool) {
 	}
 	p := &pendingScript{script: s, startup: startup}
 	st.pending[s.ID] = p
-	p.timer = time.AfterFunc(time.Duration(s.Delay)*time.Second, func() {
+	p.timer = time.AfterFunc(time.Duration(delay)*time.Second, func() {
 		a.settingsMu.Lock()
 		defer a.settingsMu.Unlock()
 		if st.pending[s.ID] != p {
@@ -200,16 +234,16 @@ func (a *app) startupScripts() {
 	defer a.settingsMu.Unlock()
 	for _, s := range a.config.Automations {
 		if s.Startup {
-			a.scheduleLocked(s, true)
+			a.scheduleLocked(s, true, s.StartupDelay)
 		}
 	}
 }
 
 // Reserve synchronously, then launch and wait outside the settings lock.
-// Never record arguments, paths, output or OS errors containing user input.
+// Never record arguments, directory paths, output or OS errors containing user input.
 func (a *app) runLocked(s automation) bool {
 	st := &a.automationState
-	label := "Automation " + s.ID[:min(8, len(s.ID))]
+	label := "Automation " + path.Base(strings.ReplaceAll(s.Path, "\\", "/"))
 	if s.PreventOverlap && st.running[s.ID] > 0 {
 		a.appendEvent("info", label+" skipped (already running)")
 		return false

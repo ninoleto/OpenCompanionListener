@@ -10,6 +10,9 @@ import (
 )
 
 func launchScript(automation) (func() error, error) { return nil, errors.New("Windows only") }
+func injectStroke(stroke, bool) error               { return errors.New("desktop input supported only on Windows") }
+func probeStroke(stroke) (uint32, bool)             { return 0, false }
+func (t *inputTracker) syncWatch()                  {}
 func executeDesktop(c Command) error {
 	return errors.New("desktop input supported only on Windows")
 }

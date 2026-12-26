@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync/atomic"
 	"syscall"
 	"unsafe"
 )
@@ -111,7 +112,7 @@ var (
 	getModuleHandle       = trayKernel32.NewProc("GetModuleHandleW")
 	notifyIcon            = trayShell32.NewProc("Shell_NotifyIconW")
 	activeTray            *app
-	activeTrayHandle      uintptr
+	activeTrayHandle      atomic.Uintptr
 	activeTrayIcon        uintptr
 	activeTrayIconOwned   bool
 	taskbarCreatedMessage uint32
@@ -128,7 +129,7 @@ func trayNotify(operation uintptr, data *notifyIconData) bool {
 	return ok != 0
 }
 func addTrayIcon() bool {
-	data := trayData(activeTrayHandle, activeTrayIcon)
+	data := trayData(activeTrayHandle.Load(), activeTrayIcon)
 	if !trayNotify(nimAdd, &data) {
 		return false
 	}
@@ -185,6 +186,14 @@ func trayWindowProc(hwnd uintptr, message uint32, wparam, lparam uintptr) uintpt
 			showTrayMenu(hwnd)
 		}
 		return 0
+	case 0x00ff: // WM_INPUT
+		if activeTray != nil {
+			activeTray.hardwareTransition(lparam)
+		}
+	case 0x0016: // WM_ENDSESSION
+		if wparam != 0 && activeTray != nil {
+			activeTray.stopInputs()
+		}
 	case wmClose:
 		destroyWindow.Call(hwnd)
 		return 0
@@ -219,7 +228,7 @@ func runTray(a *app) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	activeTray = a
-	defer func() { activeTray = nil; activeTrayHandle = 0 }()
+	defer func() { activeTray = nil; activeTrayHandle.Store(0) }()
 	classname, _ := syscall.UTF16PtrFromString("OpenCompanionListenerTray_012")
 	title, _ := syscall.UTF16PtrFromString("Open Companion Listener")
 	taskname, _ := syscall.UTF16PtrFromString("TaskbarCreated")
@@ -242,7 +251,17 @@ func runTray(a *app) error {
 	if hwnd == 0 {
 		return fmt.Errorf("create tray window: %w", err)
 	}
-	activeTrayHandle = hwnd
+	activeTrayHandle.Store(hwnd)
+	a.settingsMu.Lock()
+	a.inputs.window = hwnd
+	a.inputs.syncWatch()
+	a.settingsMu.Unlock()
+	defer func() {
+		a.settingsMu.Lock()
+		a.inputs.window = 0
+		a.inputs.watching = false
+		a.settingsMu.Unlock()
+	}()
 	if !addTrayIcon() {
 		destroyWindow.Call(hwnd)
 		return errors.New("cannot add Windows tray icon")
@@ -270,6 +289,7 @@ func runApplicationLoop(a *app, ui *http.Server, ln net.Listener) error {
 		// not accept a notification-area icon.
 		return <-failed
 	}
+	a.stopInputs()
 	_ = ui.Close()
 	a.mu.RLock()
 	server := a.server
@@ -284,7 +304,7 @@ func runApplicationLoop(a *app, ui *http.Server, ln net.Listener) error {
 	return nil
 }
 func requestAppExit() {
-	hwnd := activeTrayHandle
+	hwnd := activeTrayHandle.Load()
 	if hwnd != 0 {
 		postMessage.Call(hwnd, wmClose, 0, 0)
 	} else {

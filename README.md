@@ -10,9 +10,17 @@ Enter multiple lines and Companion variables in **Send Text**. Companion expands
 
 Single-key and shortcut actions default to **Standard (Recommended)** for Windows virtual keys. Use **Shortcut builder (Recommended)** for modifiers and a single key or **Manual entry (Advanced)** for existing combinations. Choose **Physical key position (Advanced)** to send scan codes for US keyboard positions. For example, US Y is the position between T and U, which can type Z on a Croatian layout. The US left bracket is the key immediately right of P. Choose the same mode for Hold and Release. Generic modifiers use the left position. Pause and Numpad Separator require Standard. The active layout still affects InDesign and UEFN shortcuts. The listener leaves your Windows layout unchanged.
 
+### Releasing held inputs
+
+Use the same keys and keyboard mode for Hold and Release. To enter a shortcut manually, join key names with a plus sign, for example `CTRL+SHIFT+S`. **Release all held inputs** is available as a Companion action and on the Windows dashboard. It releases keys and mouse buttons held by the listener. Overlapping shortcuts share modifiers until the last matching release.
+
+The listener also releases holds on a confirmed disconnect, a new module session, endpoint or pairing changes, restart and graceful exit. A network interruption can take 20 seconds to confirm. Windows input restrictions, unavailable device notifications, force termination and simultaneous hardware input can prevent recovery. Check Activity for remaining inputs and retry if needed.
+
 ### Automations
 
-Open **Tray → Open GUI → Automations → Add script**. Enter a trusted absolute local drive path and optional Windows arguments. Choose triggers, a 0–300 second delay and overlap protection. Enable the entry and save. Entries start disabled. **Test** runs the current entry immediately, even before saving or enabling it. Check Activity by script ID.
+Open **Tray → Open GUI → Automations → Add script**. Enter a trusted absolute local drive path and optional Windows arguments. Each trigger has a separate delay from 0 to 300 seconds. Select a trigger to edit its delay. Existing entries inherit the old delay for all three triggers. Enable the entry and select **Save automations**. Entries start disabled.
+
+**Run now** uses the current file and arguments immediately without saving or enabling it. Check Activity by filename. The save bar stays visible while you scroll. If saving fails, your edits stay in this tab so you can retry.
 
 - Startup means a new listener process. A tray API restart does not repeat it. The first signed status check marks the first connection. After 20 seconds without a valid check, delayed connection runs are cancelled and the next check counts as a reconnection. With the matching v0.1.5 module, disabling and re-enabling a connection starts a new signed session. Its first check counts as a reconnection even within 20 seconds. This cancels pending connection runs from the previous session and starts the configured reconnect delay. Ordinary checks and settings updates keep the same session. Older modules rely on the timeout alone.
 - A pending startup run covers an overlapping connection. A first connection within 20 seconds after startup dispatch also shares that run. Saving changes cancels pending runs for edited or removed entries. Running processes continue.

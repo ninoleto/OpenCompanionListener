@@ -20,11 +20,11 @@ func TestConnectionAutomations(t *testing.T) {
 		a := securityApp(t)
 		scripts := []automation{
 			{ID: "startup", Path: "C:/a.ahk", Enabled: true, Startup: true, First: true},
-			{ID: "both", Path: "C:/b.bat", Enabled: true, Startup: true, First: true, Delay: 4},
-			{ID: "first", Path: "C:/c.exe", Enabled: true, First: true, Delay: 5},
-			{ID: "again", Path: "C:/d.ps1", Enabled: true, Reconnect: true, Delay: 2},
+			{ID: "both", Path: "C:/b.bat", Enabled: true, Startup: true, First: true, StartupDelay: 4, FirstDelay: 1},
+			{ID: "first", Path: "C:/c.exe", Enabled: true, First: true, FirstDelay: 5},
+			{ID: "again", Path: "C:/d.ps1", Enabled: true, Reconnect: true, ReconnectDelay: 2},
 			{ID: "disabled", Path: "C:/e.exe", Startup: true, First: true, Reconnect: true},
-			{ID: "cancel", Path: "C:/f.exe", Enabled: true, First: true, Delay: 60},
+			{ID: "cancel", Path: "C:/f.exe", Enabled: true, First: true, FirstDelay: 60},
 		}
 		calls := make(chan string, 20)
 		a.automationState.launch = func(s automation) (func() error, error) {
@@ -91,7 +91,7 @@ func TestConnectionAutomations(t *testing.T) {
 func TestAutomationEditingAndTest(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		a := securityApp(t)
-		s := automation{ID: "one", Path: "C:/demo.ps1", Enabled: true, PreventOverlap: true, First: true, Delay: 15}
+		s := automation{ID: "one", Path: "C:/demo.ps1", Enabled: true, PreventOverlap: true, First: true, FirstDelay: 15}
 		starts := 0
 		done := make(chan struct{})
 		a.automationState.launch = func(s automation) (func() error, error) {
@@ -131,7 +131,7 @@ func TestAutomationEditingAndTest(t *testing.T) {
 
 func TestAutomationBoundaries(t *testing.T) {
 	a := securityApp(t)
-	s := automation{ID: "abc", Path: "C:/demo.ahk", Delay: 300}
+	s := automation{ID: "abc", Path: "C:/demo.ahk", StartupDelay: 300}
 	if err := validateScripts([]automation{s}); err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestAutomationBoundaries(t *testing.T) {
 	}
 	for _, n := range []int{-1, 301} {
 		bad := s
-		bad.Delay = n
+		bad.StartupDelay = n
 		if validateScripts([]automation{bad}) == nil {
 			t.Fatal(n)
 		}
@@ -173,8 +173,8 @@ func TestSessionTransitions(t *testing.T) {
 		a := securityApp(t)
 		a.config.Automations = []automation{
 			{ID: "first", Enabled: true, First: true},
-			{ID: "stale", Enabled: true, First: true, Delay: 5},
-			{ID: "again", Enabled: true, Reconnect: true, Delay: 4},
+			{ID: "stale", Enabled: true, First: true, FirstDelay: 5},
+			{ID: "again", Enabled: true, Reconnect: true, ReconnectDelay: 4},
 		}
 		runs := make(chan string, 10)
 		a.automationState.launch = func(s automation) (func() error, error) {
@@ -201,11 +201,11 @@ func TestSessionTransitions(t *testing.T) {
 				t.Fatal(w.Code)
 			}
 		}
-		first := healthCheck{strings.Repeat("a", 32), time.Now().UnixMilli(), 1}
+		first := healthCheck{false, strings.Repeat("a", 32), time.Now().UnixMilli(), 1}
 		ping(first)
 		expect("first")
 		time.Sleep(2 * time.Second)
-		second := healthCheck{strings.Repeat("b", 32), time.Now().UnixMilli(), 1}
+		second := healthCheck{false, strings.Repeat("b", 32), time.Now().UnixMilli(), 1}
 		ping(second)
 		time.Sleep(2 * time.Second)
 		second.Sequence = 3
@@ -218,9 +218,9 @@ func TestSessionTransitions(t *testing.T) {
 		deadline := readDeadline()
 		first.Sequence = 8
 		time.Sleep(time.Second)
-		ping(first)                                                        // retired session with a higher sequence
-		ping(healthCheck{strings.Repeat("c", 32), first.StartedMS + 1, 1}) // late, previously unseen session
-		ping(second)                                                       // duplicate with a fresh nonce
+		ping(first)                                                               // retired session with a higher sequence
+		ping(healthCheck{false, strings.Repeat("c", 32), first.StartedMS + 1, 1}) // late, previously unseen session
+		ping(second)                                                              // duplicate with a fresh nonce
 		second.Sequence = 2
 		ping(second)                      // reordered
 		statusCode(t, a, a.config.Secret) // old module arriving late
@@ -238,7 +238,7 @@ func TestSessionTransitions(t *testing.T) {
 		second.Sequence = 4
 		ping(second)
 		time.Sleep(time.Second)
-		third := healthCheck{strings.Repeat("d", 32), time.Now().UnixMilli(), 1}
+		third := healthCheck{false, strings.Repeat("d", 32), time.Now().UnixMilli(), 1}
 		ping(third)
 		time.Sleep(3 * time.Second)
 		expect("") // pending second-session reconnect cancelled
@@ -259,7 +259,7 @@ func TestSessionTransitions(t *testing.T) {
 
 func TestSessionAuthentication(t *testing.T) {
 	a := securityApp(t)
-	check := healthCheck{strings.Repeat("1", 32), time.Now().UnixMilli(), 1}
+	check := healthCheck{false, strings.Repeat("1", 32), time.Now().UnixMilli(), 1}
 	body, _ := json.Marshal(check)
 	req := signedRequest(t, a.config.Secret, "GET", "/v1/status", "127.0.0.1:6000", body)
 	req.Body = io.NopCloser(bytes.NewReader(bytes.Replace(body, []byte(check.SessionID), bytes.Repeat([]byte("2"), 32), 1)))
@@ -268,7 +268,7 @@ func TestSessionAuthentication(t *testing.T) {
 	if w.Code != 401 || a.automationState.seen {
 		t.Fatal("unsigned session change accepted")
 	}
-	for _, bad := range []healthCheck{{}, {"bad", 1, 1}, {check.SessionID, check.StartedMS, 0}, {check.SessionID, check.StartedMS + 60000, 1}} {
+	for _, bad := range []healthCheck{{}, {false, "bad", 1, 1}, {false, check.SessionID, check.StartedMS, 0}, {false, check.SessionID, check.StartedMS + 60000, 1}} {
 		body, _ = json.Marshal(bad)
 		w = httptest.NewRecorder()
 		a.authHandler(w, signedRequest(t, a.config.Secret, "GET", "/v1/status", "127.0.0.1:6000", body))
@@ -276,4 +276,84 @@ func TestSessionAuthentication(t *testing.T) {
 			t.Fatal("malformed status changed session")
 		}
 	}
+}
+
+func TestDelayMigrationAndBounds(t *testing.T) {
+	var s automation
+	if err := json.Unmarshal([]byte(`{"id":"test","path":"C:/test.exe","delay":17,"first_delay":0}`), &s); err != nil {
+		t.Fatal(err)
+	}
+	if s.StartupDelay != 17 || s.FirstDelay != 0 || s.ReconnectDelay != 17 {
+		t.Fatal(s)
+	}
+	s.ReconnectDelay = 300
+	data, _ := json.Marshal(s)
+	var round automation
+	if json.Unmarshal(data, &round) != nil || s != round || validateScripts([]automation{round}) != nil || bytes.Contains(data, []byte("\"delay\"")) {
+		t.Fatal("migration round trip")
+	}
+	for _, delay := range []*int{&s.StartupDelay, &s.FirstDelay, &s.ReconnectDelay} {
+		for _, invalid := range []int{-1, 301} {
+			*delay = invalid
+			if validateScripts([]automation{s}) == nil {
+				t.Fatal("bad delay accepted")
+			}
+		}
+		*delay = 0
+	}
+}
+
+func TestIndependentTriggerDelays(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := securityApp(t)
+		a.config.Automations = []automation{{ID: "multi", Enabled: true, Startup: true, First: true, Reconnect: true, StartupDelay: 6, FirstDelay: 1, ReconnectDelay: 3}}
+		runs := make(chan string, 4)
+		a.automationState.launch = func(s automation) (func() error, error) { runs <- s.ID; return func() error { return nil }, nil }
+		check := func(seconds, count int) {
+			t.Helper()
+			time.Sleep(time.Duration(seconds) * time.Second)
+			synctest.Wait()
+			if len(runs) != count {
+				t.Fatalf("expected %d runs, got %d", count, len(runs))
+			}
+		}
+		a.startupScripts()
+		statusCode(t, a, a.config.Secret)
+		check(2, 0)
+		check(4, 1)
+		check(20, 1)
+		statusCode(t, a, a.config.Secret)
+		check(2, 1)
+		check(1, 2)
+	})
+}
+
+func TestHeldTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := securityApp(t)
+		released := fakeInputs(a)
+		statusCode(t, a, a.config.Secret)
+		a.settingsMu.Lock()
+		if err := a.inputLocked(Command{Type: "key_down", Keys: "CTRL+X"}); err != nil {
+			t.Fatal(err)
+		}
+		a.settingsMu.Unlock()
+		time.Sleep(19 * time.Second)
+		statusCode(t, a, a.config.Secret)
+		time.Sleep(2 * time.Second)
+		synctest.Wait()
+		a.settingsMu.Lock()
+		count := len(*released)
+		a.settingsMu.Unlock()
+		if count != 0 {
+			t.Fatal("old expiry released live hold")
+		}
+		time.Sleep(19 * time.Second)
+		synctest.Wait()
+		a.settingsMu.Lock()
+		defer a.settingsMu.Unlock()
+		if len(*released) != 2 {
+			t.Fatal("missing disconnect cleanup")
+		}
+	})
 }

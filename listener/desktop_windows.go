@@ -152,54 +152,6 @@ func executeDesktop(c Command) error {
 		return shellOpen(c.URL, "")
 	case "open_file":
 		return shellOpen(c.Path, c.Args)
-	case "hotkey", "key_down", "key_up":
-		ks := strings.Split(c.Keys, "+")
-		var codes []keyDef
-		for _, k := range ks {
-			key, ok := inputKey(k, c.KeyboardMode)
-			if !ok {
-				return errors.New("unsupported key")
-			}
-			codes = append(codes, key)
-		}
-		if c.Type == "key_up" {
-			for i := len(codes) - 1; i >= 0; i-- {
-				if err := sendKey(codes[i], true); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-		for i, vk := range codes {
-			if err := sendKey(vk, false); err != nil {
-				for j := i - 1; j >= 0; j-- {
-					_ = sendKey(codes[j], true)
-				}
-				return err
-			}
-		}
-		if c.Type == "key_down" {
-			return nil
-		}
-		for i := len(codes) - 1; i >= 0; i-- {
-			if err := sendKey(codes[i], true); err != nil {
-				return err
-			}
-		}
-		return nil
-	case "click", "mouse_down", "mouse_up":
-		down, up := mouseFlags(c.Button)
-		if c.Type != "mouse_up" {
-			if err := sendMouse(down, 0, 0, 0); err != nil {
-				return err
-			}
-		}
-		if c.Type != "mouse_down" {
-			if err := sendMouse(up, 0, 0, 0); err != nil {
-				return err
-			}
-		}
-		return nil
 	case "move":
 		return sendMouse(mouseMove, int32(c.DX), int32(c.DY), 0)
 	case "scroll":

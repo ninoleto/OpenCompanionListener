@@ -59,6 +59,7 @@ All commands are JSON with a `type` field. Only listed fields are accepted (unre
 {"type":"send_text","text":"Čakovec\n123 + 🙂","enter":false}
 {"type":"key_down","keys":"CTRL+F13"}
 {"type":"key_up","keys":"CTRL+F13"}
+{"type":"release_all"}
 {"type":"num_lock","mode":"off"}
 {"type":"click","button":"left"}
 {"type":"mouse_down","button":"left"}
@@ -90,9 +91,15 @@ All commands are JSON with a `type` field. Only listed fields are accepted (unre
 - Settings live at `%LOCALAPPDATA%\OpenCompanionListener\settings.json`. This contains a private pairing key and **must never be committed**.
 - The local UI includes signed-key rotation; rotating requires updating the Companion connection.
 
+### Held inputs
+
+The module offers `input_sessions: true` in signed status JSON. When supported by the listener, press/hold/release and `release_all` carry the same `session_id` inside the signed command. Superseded IDs and missing IDs on a negotiated session are rejected. Older peers retain legacy command shapes and cannot provide equivalent per-command attribution. Status cadence is unchanged.
+
+Under the settings lock, holds own successful downs by chord and physical slot. Shared keys retain their original injection method. Matched releases drop one chord, taps borrow held modifiers, and cleanup walks acquisitions in reverse. The listener checks GetAsyncKeyState before acquisition and uses transient WM_INPUT notifications on the existing tray window to give way to physical input. This is best effort. Each release has up to three synchronous attempts. Failed entries remain available for retry. Cleanup logs counts. Dashboard POST `/ui/release` has the same local-only request protections as dashboard settings.
+
 ### Automations
 
-Only local dashboard POSTs to `/ui/automations` (replace list) and `/ui/automations/test` (one draft) accept automation definitions. Settings are persisted before activation. Empty or absent lists disable automatic execution. No new remote endpoint or polling. The listener claims the dashboard port before scheduling startup. Only authenticated GET status requests renew a 20-second deadline. One controller session is tracked across sockets.
+Only local dashboard POSTs to `/ui/automations` (replace list) and `/ui/automations/test` (one draft) accept automation definitions. The Run now button submits a draft immediately. Each of `startup_delay`, `first_delay` and `reconnect_delay` is an integer from 0 through 300 seconds. Missing fields inherit the legacy `delay`, including for unchecked triggers. Explicit zero wins. The next settings save writes the new form. Pending startup has priority over simultaneous first connection. Settings are persisted before activation. Empty or absent lists disable automatic execution. No new remote endpoint or polling. The listener claims the dashboard port before scheduling startup. Only authenticated GET status requests renew a 20-second deadline. One controller session is tracked across sockets.
 
 The new module sends a JSON body on the existing GET with explicit Content-Length. Its `session_id` is 16 random bytes encoded as lowercase hex. `started_ms` is the module initialization time in Unix milliseconds. `sequence` starts at 1 and increases for each check. All three are covered by the existing body digest and HMAC. The listener accepts empty bodies from older modules. Use a direct connection since proxies may drop GET bodies.
 

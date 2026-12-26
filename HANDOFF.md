@@ -1,5 +1,14 @@
 # Development handoff — Open Companion Listener
 
+## 2026-12-26 — v0.1.5 dashboard usability
+
+- Local `feature/v0.1.5` from `e6789b7`. Owner confirmed PASS for automatic mouse button release on listener exit and the automation unsaved-change warning on the previous build.
+- `listener/ui/index.html` and `tools/test_dashboard.cjs` only, plus this record. Network and automation drafts have separate save indicators, failure handling and local discard controls. Reloading and leaving an edited view prompt before leaving. Port remains a validated number field. Delay controls support direct entry, keyboard operation and 44px touch buttons with bounded press-and-hold.
+- Isolated headless Chrome PASS for both draft lifecycles, no writes on discard, add/remove/modify rollback, failed saves, edits during saves, navigation warnings, port and delay bounds, click, touch, keyboard, held repetition and cancellation on release, focus loss and touch cancellation. Reviewed 390px and 1060px mock layouts. Go race 34 top-level tests and 20 subtests passed. Both vet modes, Node 34/34, manifest and whitespace checks passed. No backend, scheduler, input safety, module source, installed files or external script changes.
+- Physical touchscreen, actual listener save/rebind and exit checks remain for an isolated desktop. Unsaved drafts are in-memory only. Rollback uses the previous `dist/test-v0.1.5-input-safety/` Windows candidate and unchanged module. Unpublished.
+- Single next safe action at this snapshot is to package the clean source with the verified prior TGZ and verify the resulting local artifacts.
+
+
 ## 2026-12-26 — local input safety candidate
 
 - Branch `feature/v0.1.5`, packaged source `e99557d`. Only this handoff changed afterward. Changes, owner PASS for earlier rapid reconnects, validation limits, risks and rollback are recorded below.
